@@ -1,0 +1,12 @@
+{
+  "name": "AGV Route Optimizer — Optimizador de rutas de almacén (AGV)",
+  "short_name": "AGV Router",
+  "description": "Optimización operativa de rutas de almacén con AGVs: pedidos, flota limitada, capacidad, costes y equilibrio de carga.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#081c2f",
+  "theme_color": "#0e2a45",
+  "icons": [
+    {"src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"}
+  ]
+}

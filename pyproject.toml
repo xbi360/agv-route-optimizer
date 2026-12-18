@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "agv-route-optimizer"
+version = "1.5.0"
+description = "Optimizador operativo de rutas de almacén con AGVs: pedidos, flota limitada, capacidad, costes y equilibrio de carga."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Luis Mario Laesa" }]
+keywords = ["warehouse", "agv", "vrp", "route-optimization", "logistics", "operations-research", "clarke-wright"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "License :: OSI Approved :: MIT License",
+    "Topic :: Scientific/Engineering",
+    "Topic :: Office/Business",
+]
+dependencies = []
+
+[project.optional-dependencies]
+viz = ["matplotlib>=3.7"]
+
+[project.scripts]
+agv-route-optimizer-grid = "agv_route_optimizer.__main__:main"
+
+[tool.setuptools]
+packages = ["agv_route_optimizer"]

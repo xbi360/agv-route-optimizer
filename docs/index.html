@@ -1,0 +1,1898 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0e2a45">
+<title>AGV Route Optimizer — Optimizador de rutas de almacén (AGV)</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+  :root{
+    --bg0:#061726; --bg1:#0d2a47; --tx:#eef5fb; --muted:#a6bdd2;
+    --line:rgba(255,255,255,.12); --line-strong:rgba(138,216,230,.38);
+    --teal:#22a7c0; --teal-l:#9be3f0; --orange:#ff9f1a; --green:#37b24d; --red:#e03131;
+    --card:#0f3354; --card2:#0b2742;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;
+    background:
+      radial-gradient(950px 540px at 10% -10%, rgba(34,167,192,.30), transparent 62%),
+      radial-gradient(800px 500px at 100% 0%, rgba(255,159,26,.10), transparent 55%),
+      linear-gradient(160deg, var(--bg0), var(--bg1) 55%, #081c30);
+    background-attachment:fixed;
+    color:var(--tx); min-height:100vh; line-height:1.5; font-size:14px;
+  }
+  .app{max-width:1300px;margin:0 auto;padding:24px 20px 40px}
+
+  /* ---------- cabecera ---------- */
+  header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;margin-bottom:20px}
+  .brand{display:flex;align-items:center;gap:14px}
+  .brand-logo{width:48px;height:48px;border-radius:13px;box-shadow:0 8px 22px rgba(0,0,0,.35);flex:0 0 auto}
+  .brand-text{display:flex;flex-direction:column;gap:2px}
+  .brand b{font-size:25px;font-weight:700;letter-spacing:.1px;line-height:1.15}
+  .tagline{font-size:12.2px;text-transform:uppercase;letter-spacing:1.25px;color:var(--teal-l);font-weight:600}
+  .head-actions{display:flex;flex-wrap:wrap;gap:8px}
+
+  /* ---------- botones y formularios ---------- */
+  .btn{appearance:none;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--tx);
+    display:inline-flex;align-items:center;justify-content:center;gap:6px;
+    padding:9px 13px;border-radius:10px;font:inherit;font-size:13.2px;font-weight:600;cursor:pointer;
+    transition:transform .14s, box-shadow .14s, border-color .14s, background .14s;white-space:nowrap}
+  .icon{width:16px;height:16px;flex:0 0 auto;display:inline-block;vertical-align:middle;
+    fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .btn.primary .icon{width:18px;height:18px}
+  .icon-btn .icon{width:17px;height:17px}
+  .simbar .btn .icon{width:15px;height:15px}
+  .seg .icon{width:17px;height:17px}
+  .btn:hover{border-color:var(--line-strong);background:rgba(255,255,255,.10);transform:translateY(-1px)}
+  .btn:active{transform:translateY(0)}
+  .btn.primary{background:linear-gradient(180deg,#ffb243,#f08c00);border-color:#ffc56b;color:#201400;
+    font-weight:800;font-size:16px;padding:14px 18px;border-radius:13px;letter-spacing:.15px;
+    box-shadow:0 12px 26px rgba(240,140,0,.34)}
+  .btn.primary:hover{filter:brightness(1.05);box-shadow:0 14px 30px rgba(240,140,0,.45);background:linear-gradient(180deg,#ffb84f,#f2920a)}
+  .btn:disabled{opacity:.45;cursor:default;transform:none;box-shadow:none}
+  button:focus-visible{outline:2px solid #6fd6e8;outline-offset:2px}
+
+  select,input[type=number],input[type=text]{background:rgba(255,255,255,.08);color:var(--tx);
+    border:1px solid rgba(255,255,255,.16);border-radius:9px;padding:8px 9px;font:inherit;font-size:13.4px;width:100%;
+    transition:border-color .14s, box-shadow .14s, background .14s}
+  select:hover,input[type=number]:hover,input[type=text]:hover{border-color:rgba(138,216,230,.45)}
+  select:focus,input[type=number]:focus,input[type=text]:focus{outline:none;border-color:#4fc3da;
+    background:rgba(255,255,255,.11);box-shadow:0 0 0 3px rgba(34,167,192,.24)}
+  select option{background:#0e2a45;color:var(--tx)}
+  input[type=range]{width:100%;accent-color:#43bdd4;height:20px;cursor:pointer}
+
+  /* ---------- estructura ---------- */
+  .layout{display:grid;grid-template-columns:minmax(0,1fr) 372px;gap:20px;align-items:start}
+  .card{background:linear-gradient(180deg, rgba(20,58,92,.94), rgba(11,39,64,.94));
+    border:1px solid var(--line);border-radius:18px;padding:18px 18px;box-shadow:0 20px 50px rgba(0,0,0,.32)}
+  .map-card{position:relative;background:rgba(6,24,40,.62);border:1px solid rgba(138,216,230,.17);
+    border-radius:18px;padding:14px;box-shadow:0 20px 50px rgba(0,0,0,.38)}
+  canvas{display:block;width:100%;height:auto;border-radius:12px;background:#f7fafc;cursor:default;
+    touch-action:none;margin:0 auto;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+
+  /* ---------- barra de simulación ---------- */
+  .simbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:12px;padding:11px 12px;
+    background:rgba(9,32,54,.88);border:1px solid rgba(138,216,230,.2);border-radius:12px}
+  .simbar .btn{padding:8px 12px;font-size:13px}
+  .simbar .btn.primary{padding:8px 15px;font-size:13.4px;box-shadow:0 8px 18px rgba(240,140,0,.3)}
+  .sim-label{display:flex;align-items:center;gap:7px;margin:0;font-size:11px;color:var(--muted);
+    text-transform:uppercase;letter-spacing:.85px;white-space:nowrap;font-weight:700}
+  .sim-label select{width:auto;padding:6px 8px;font-size:12.8px;text-transform:none;letter-spacing:0}
+  .sim-clock{font-variant-numeric:tabular-nums;font-weight:800;color:var(--teal-l);font-size:14px;white-space:nowrap}
+  #simTimeline{flex:1 1 150px;min-width:130px}
+
+  /* ---------- leyenda y tooltip ---------- */
+  .legend{display:flex;flex-wrap:wrap;gap:10px 16px;padding:13px 6px 2px;color:#c7d8e8;font-size:12.6px}
+  .legend span{display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+  .sw{width:12px;height:12px;border-radius:3px;display:inline-block;flex:0 0 auto}
+  .sw.round{border-radius:50%}
+  .legend-note{margin:7px 6px 0;color:var(--muted);font-size:12.3px;line-height:1.55}
+  .legend-note b{color:#e9f3fb}
+  .maptip{position:absolute;z-index:20;pointer-events:none;background:#071e33;border:1px solid rgba(138,216,230,.5);
+    color:#eef5fb;font-size:12.8px;line-height:1.5;padding:9px 11px;border-radius:11px;
+    box-shadow:0 12px 30px rgba(0,0,0,.5);max-width:270px;white-space:normal;display:none}
+  .maptip b{color:#ffd28a;font-size:13.2px}
+  .maptip small{color:#aec5d9;font-size:12.2px}
+
+  /* ---------- panel de control ---------- */
+  h2{margin:0 0 5px;font-size:20px;font-weight:700;letter-spacing:.1px}
+  .hint{margin:0 0 12px;color:var(--muted);font-size:13.2px;line-height:1.5}
+  .sec{border-top:1px solid rgba(255,255,255,.11);margin-top:14px;padding-top:13px}
+  .sec>label.title,.row>label,.f label{display:block;font-size:11.2px;text-transform:uppercase;letter-spacing:1.05px;
+    color:#b9cfe2;margin-bottom:7px;font-weight:700}
+  .seg{display:flex;flex-wrap:wrap;gap:7px}
+  .seg button{appearance:none;border:1px solid rgba(255,255,255,.13);background:rgba(255,255,255,.06);color:var(--tx);
+    display:inline-flex;align-items:center;justify-content:center;gap:6px;
+    padding:8px 11px;border-radius:9px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;
+    transition:background .14s, border-color .14s, transform .14s}
+  .seg button:hover{border-color:var(--line-strong);background:rgba(255,255,255,.10)}
+  .seg button.active{background:linear-gradient(180deg,#25a1b9,#17879f);border-color:#5fd0e4;color:#fff;
+    box-shadow:0 4px 12px rgba(34,167,192,.3)}
+  .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:9px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px}
+  .status{margin-top:11px;font-size:13.4px;font-weight:600;min-height:20px;color:var(--teal-l);line-height:1.45}
+  .status.err{color:#ffb4a8}
+  .status.warn{color:#ffd28a}
+
+  /* ---------- KPIs ---------- */
+  .kpis{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:13px;margin-top:22px}
+  .kpi{position:relative;overflow:hidden;background:linear-gradient(180deg, rgba(22,64,98,.95), rgba(11,39,64,.95));
+    border:1px solid rgba(255,255,255,.12);border-radius:15px;padding:14px 15px 13px;
+    box-shadow:0 12px 28px rgba(0,0,0,.22);transition:opacity .2s}
+  .kpi::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;
+    background:linear-gradient(90deg, rgba(34,167,192,.9), rgba(155,227,240,.55))}
+  .kpi b{display:block;font-size:26px;font-weight:800;color:#a9e8f3;font-variant-numeric:tabular-nums;
+    line-height:1.2;letter-spacing:-.2px;margin:3px 0 2px}
+  .kpi small{display:block;color:#a8c0d5;font-size:10.9px;text-transform:uppercase;letter-spacing:.8px;font-weight:700;line-height:1.35}
+  .kpi.hero{background:linear-gradient(150deg, rgba(25,88,112,.98), rgba(12,48,76,.98));
+    border-color:rgba(155,227,240,.42)}
+  .kpi.hero::before{background:linear-gradient(90deg,#ffb243,#f08c00)}
+  .kpi.hero b{color:#ffd58a;font-size:29px}
+  .kpi.saving::before{background:linear-gradient(90deg,#2f9e44,#8ce99a)}
+  .kpi.saving b{color:#b2f2bb}
+
+  /* ---------- resultados ---------- */
+  .results{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:20px;margin-top:20px;align-items:start}
+  .card h3{margin:0 0 4px;font-size:18.5px;font-weight:700}
+  .card .sub{color:var(--muted);font-size:12.9px;margin-bottom:12px}
+  .route{border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:13px 14px;margin-top:10px;
+    background:rgba(255,255,255,.04)}
+  .route-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .route-dot{width:14px;height:14px;border-radius:4px;flex:0 0 auto;box-shadow:0 0 10px rgba(0,0,0,.25)}
+  .route-head b{font-size:15.5px;font-weight:700}
+  .route-head .meta{margin-left:auto;color:#b1c7da;font-size:12.5px;text-align:right;font-variant-numeric:tabular-nums}
+  .route-chips{display:flex;flex-wrap:wrap;gap:6px;margin:9px 0 7px}
+  .chip{font-size:12px;font-weight:700;padding:4px 9px;border-radius:999px;background:rgba(255,255,255,.08);
+    border:1px solid rgba(255,255,255,.12)}
+  .chip.base{background:rgba(138,216,230,.16);color:var(--teal-l);border-color:rgba(138,216,230,.28)}
+  .route-live{margin-top:8px;font-size:12.8px;color:#c3f0f8;font-weight:700;line-height:1.45;
+    padding:7px 10px;border-radius:9px;background:rgba(34,167,192,.14);border:1px solid rgba(155,227,240,.2)}
+  .route-live:empty{display:none}
+  .stops{width:100%;border-collapse:collapse;margin-top:7px;font-size:12.6px}
+  .stops td{padding:4px 4px;border-bottom:1px dashed rgba(255,255,255,.09);vertical-align:middle}
+  .stops td:last-child{text-align:right;color:var(--teal-l);font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .stops td:first-child{color:#a6bdd2;width:26px;font-weight:700}
+  .empty{color:var(--muted);font-size:13px;padding:12px 2px}
+  .unassigned-note{margin-top:10px;border:1px dashed rgba(255,180,168,.45);border-radius:11px;padding:10px 12px;
+    color:#ffb9ae;font-size:12.8px;background:rgba(224,49,49,.08)}
+
+  /* ---------- tabla de pedidos ---------- */
+  table.orders{width:100%;border-collapse:collapse;font-size:12.9px}
+  table.orders th{text-align:left;color:#b9cfe2;font-size:10.9px;text-transform:uppercase;letter-spacing:.8px;
+    font-weight:700;padding:6px 5px;border-bottom:1px solid rgba(255,255,255,.16);white-space:nowrap;position:sticky;top:0;
+    background:#0e2e4e;z-index:1}
+  table.orders td{padding:6px 5px;border-bottom:1px solid rgba(255,255,255,.07);vertical-align:middle}
+  table.orders tbody tr{cursor:pointer;transition:background .12s}
+  table.orders tbody tr:hover{background:rgba(255,255,255,.04)}
+  table.orders tbody tr.row-highlight{background:rgba(255,159,26,.16)}
+  table.orders tbody tr.row-highlight:hover{background:rgba(255,159,26,.22)}
+  table.orders tbody tr.row-highlight td:first-child{box-shadow:inset 3px 0 0 var(--orange)}
+  table.orders input{padding:6px 6px;font-size:12.7px;border-radius:7px}
+  table.orders td.num{width:62px}
+  table.orders td.srv{width:60px}
+  table.orders td.pos{color:#a6bdd2;font-size:11.8px;white-space:nowrap}
+  table.orders .badge{display:inline-block;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:800;white-space:nowrap}
+  table.orders .del{border:0;background:transparent;color:#ffb4a8;cursor:pointer;font-size:15px;padding:4px 6px;border-radius:7px;
+    display:inline-flex;align-items:center;justify-content:center}
+  table.orders .del .icon{width:15px;height:15px}
+  table.orders .del:hover{background:rgba(224,49,49,.28)}
+  .table-wrap{max-height:480px;overflow:auto;padding-right:2px}
+  footer{margin-top:24px;color:#9ab2c7;font-size:12.4px;text-align:center;line-height:1.55}
+  .hidden{display:none!important}
+  .cta-row{display:flex;gap:8px;align-items:stretch}
+  .cta-row .btn.primary{flex:1}
+  .icon-btn{padding:12px 14px;font-size:16px;border-radius:13px;line-height:1}
+  .fold{margin-top:13px;padding-top:13px;border-top:1px solid rgba(255,255,255,.11)}
+  .fold summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px;
+    font-size:11.6px;text-transform:uppercase;letter-spacing:1.05px;color:#b9cfe2;font-weight:700;user-select:none}
+  .fold summary::-webkit-details-marker{display:none}
+  .fold summary::after{content:"";width:7px;height:7px;border-right:2px solid var(--teal-l);
+    border-bottom:2px solid var(--teal-l);transform:rotate(45deg);transition:transform .15s;margin-left:auto;margin-right:3px}
+  .fold summary.with-hist::after{margin-left:6px}
+  .fold[open] summary::after{transform:rotate(-135deg)}
+  .fold[open] summary{margin-bottom:11px}
+
+  /* ---------- historial, avisos y toasts ---------- */
+  .hist-btns{margin-left:auto;display:inline-flex;gap:5px}
+  .mini-btn{appearance:none;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);color:var(--tx);
+    width:27px;height:27px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0;
+    transition:background .14s, border-color .14s}
+  .mini-btn .icon{width:14px;height:14px}
+  .mini-btn:hover:not(:disabled){border-color:var(--line-strong);background:rgba(255,255,255,.11)}
+  .mini-btn:disabled{opacity:.35;cursor:default}
+  .stale-banner{position:absolute;z-index:15;top:24px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;
+    max-width:calc(100% - 24px);padding:8px 9px 8px 15px;border-radius:12px;background:rgba(7,30,51,.96);
+    border:1px solid rgba(255,178,67,.65);box-shadow:0 14px 32px rgba(0,0,0,.45);color:#ffe0b0;font-size:13px;font-weight:700;white-space:nowrap}
+  .stale-banner .btn{padding:6px 11px;font-size:12.6px;border-color:rgba(255,178,67,.55);background:rgba(255,159,26,.16);color:#ffe0b0}
+  .stale-banner .btn:hover{background:rgba(255,159,26,.26)}
+  .stale-banner .icon{width:14px;height:14px}
+  .stale-solution .kpis{opacity:.55}
+  .stale-solution #routesSub{opacity:.65}
+  .stale-solution #routesList{opacity:.5}
+  .stale-solution #ordersBody .badge{opacity:.5}
+  .toasts{position:fixed;right:18px;bottom:18px;z-index:100;display:flex;flex-direction:column;align-items:flex-end;gap:8px;pointer-events:none}
+  .toast{max-width:340px;padding:10px 14px;border-radius:11px;background:rgba(6,23,38,.96);border:1px solid rgba(95,208,228,.55);
+    border-left:3px solid var(--teal);color:#eef5fb;font-size:13px;font-weight:600;line-height:1.4;
+    box-shadow:0 14px 34px rgba(0,0,0,.5);animation:toastIn .18s ease-out;transition:opacity .25s, transform .25s}
+  .toast.warn{border-color:rgba(255,178,67,.55);border-left-color:var(--orange);color:#ffe3ba}
+  .toast.err{border-color:rgba(255,120,110,.55);border-left-color:#ff6b6b;color:#ffd0c8}
+  .toast.leaving{opacity:0;transform:translateY(6px)}
+  @keyframes toastIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  @media (max-width:1260px){
+    .kpis{grid-template-columns:repeat(4,minmax(0,1fr))}
+  }
+  @media (max-width:1060px){
+    .layout,.results{grid-template-columns:1fr}
+  }
+  @media (max-width:640px){
+    .app{padding:16px 12px 30px}
+    .brand b{font-size:21px}
+    .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .kpi b{font-size:23px}
+    .kpi.hero b{font-size:25px}
+  }
+</style>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+  <symbol id="i-zap" viewBox="0 0 24 24"><path d="M15.914 4a1.5 1.5 0 0 0-2.474-1.561l-9 9A1.5 1.5 0 0 0 5.5 14h4.002a.5.5 0 0 1 .471.666L8.086 20a1.5 1.5 0 0 0 2.475 1.56l9-9A1.5 1.5 0 0 0 18.5 10h-3.997a.5.5 0 0 1-.472-.667z" /></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z" /></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><rect x="14" y="3" width="5" height="18" rx="1" /> <rect x="5" y="3" width="5" height="18" rx="1" /></symbol>
+  <symbol id="i-rotate-ccw" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /> <path d="M3 3v5h5" /></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 15V3" /> <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /> <path d="m7 10 5 5 5-5" /></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 3v12" /> <path d="m17 8-5-5-5 5" /> <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /></symbol>
+  <symbol id="i-file-text" viewBox="0 0 24 24"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /> <path d="M14 2v5a1 1 0 0 0 1 1h5" /> <path d="M10 9H8" /> <path d="M16 13H8" /> <path d="M16 17H8" /></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2" ry="2" /> <circle cx="9" cy="9" r="2" /> <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" /></symbol>
+  <symbol id="i-brick-wall" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2" /> <path d="M12 9v6" /> <path d="M16 15v6" /> <path d="M16 3v6" /> <path d="M3 15h18" /> <path d="M3 9h18" /> <path d="M8 15v6" /> <path d="M8 3v6" /></symbol>
+  <symbol id="i-eraser" viewBox="0 0 24 24"><path d="M21 21H8a2 2 0 0 1-1.42-.587l-3.994-3.999a2 2 0 0 1 0-2.828l10-10a2 2 0 0 1 2.829 0l5.999 6a2 2 0 0 1 0 2.828L12.834 21" /> <path d="m5.082 11.09 8.828 8.828" /></symbol>
+  <symbol id="i-plug" viewBox="0 0 24 24"><path d="M12 22v-5" /> <path d="M15 8V2" /> <path d="M17 8a1 1 0 0 1 1 1v4a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1z" /> <path d="M9 8V2" /></symbol>
+  <symbol id="i-map-pin" viewBox="0 0 24 24"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0" /> <circle cx="12" cy="10" r="3" /></symbol>
+  <symbol id="i-dices" viewBox="0 0 24 24"><rect width="12" height="12" x="2" y="10" rx="2" ry="2" /> <path d="m17.92 14 3.5-3.5a2.24 2.24 0 0 0 0-3l-5-4.92a2.24 2.24 0 0 0-3 0L10 6" /> <path d="M6 18h.01" /> <path d="M10 14h.01" /> <path d="M15 6h.01" /> <path d="M18 9h.01" /></symbol>
+  <symbol id="i-trash-2" viewBox="0 0 24 24"><path d="M10 11v6" /> <path d="M14 11v6" /> <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" /> <path d="M3 6h18" /> <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></symbol>
+  <symbol id="i-move" viewBox="0 0 24 24"><path d="M12 2v20" /> <path d="m15 19-3 3-3-3" /> <path d="m19 9 3 3-3 3" /> <path d="M2 12h20" /> <path d="m5 9-3 3 3 3" /> <path d="m9 5 3-3 3 3" /></symbol>
+  <symbol id="i-undo-2" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5" /> <path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5 5.5 5.5 0 0 1-5.5 5.5H11" /></symbol>
+  <symbol id="i-redo-2" viewBox="0 0 24 24"><path d="m15 14 5-5-5-5" /> <path d="M20 9H9.5A5.5 5.5 0 0 0 4 14.5A5.5 5.5 0 0 0 9.5 20H13" /></symbol>
+</svg>
+<div class="app">
+  <header>
+    <div class="brand">
+      <img src="icon.svg" alt="" class="brand-logo">
+      <b>AGV Route Optimizer</b>
+    </div>
+  </header>
+
+  <div class="layout">
+    <div class="map-card">
+      <canvas id="mapCanvas" aria-label="Mapa del almacén y rutas de los AGVs"></canvas>
+      <div class="simbar" aria-label="Simulación en tiempo real">
+        <button class="btn primary" id="simToggle" disabled title="Iniciar / pausar simulación"><svg class="icon" aria-hidden="true"><use href="#i-play"></use></svg><span>Iniciar</span></button>
+        <button class="btn icon-btn" id="simReset" disabled title="Reiniciar simulación" aria-label="Reiniciar simulación"><svg class="icon" aria-hidden="true"><use href="#i-rotate-ccw"></use></svg></button>
+        <select id="simSpeed" disabled title="Velocidad de simulación" style="width:auto">
+          <option value="1" selected>×1</option>
+          <option value="2">×2</option>
+          <option value="5">×5</option>
+          <option value="10">×10</option>
+          <option value="30">×30</option>
+          <option value="60">×60</option>
+        </select>
+        <span class="sim-clock" id="simClock">t = --:-- / --:--</span>
+        <input type="range" id="simTimeline" min="0" max="0" step="0.05" value="0" disabled aria-label="Línea de tiempo">
+      </div>
+      <div id="staleBanner" class="stale-banner hidden" role="status">
+        <span>Cambios sin aplicar</span>
+        <button class="btn" id="staleOptimize"><svg class="icon" aria-hidden="true"><use href="#i-zap"></use></svg>Optimizar</button>
+      </div>
+      <div id="mapTip" class="maptip"></div>
+    </div>
+
+    <aside class="card">
+      <div class="cta-row">
+        <button class="btn primary" id="optimize"><svg class="icon" aria-hidden="true"><use href="#i-zap"></use></svg>Optimizar rutas</button>
+        <button class="btn icon-btn" id="clearResult" title="Limpiar resultado" aria-label="Limpiar resultado"><svg class="icon" aria-hidden="true"><use href="#i-rotate-ccw"></use></svg></button>
+      </div>
+      <div class="status" id="optStatus">Listo</div>
+
+      <details class="fold" open>
+        <summary>Flota y costes</summary>
+        <div class="grid2">
+          <div class="f"><label>AGVs</label><input type="number" id="fAgvs" min="1" max="20" step="1" value="2"></div>
+          <div class="f"><label>Capacidad kg</label><input type="number" id="fCap" min="1" step="5" value="70"></div>
+          <div class="f"><label>Velocidad m/s</label><input type="number" id="fSpeed" min="0.1" max="5" step="0.1" value="1.2"></div>
+          <div class="f"><label>Fijo €/AGV</label><input type="number" id="fFixed" min="0" step="0.5" value="4"></div>
+          <div class="f"><label>€/m</label><input type="number" id="cMeter" min="0" step="0.005" value="0.02"></div>
+          <div class="f"><label>€/h</label><input type="number" id="cHour" min="0" step="1" value="15"></div>
+          <div class="f"><label>Equilibrio €/min</label><input type="number" id="cBalance" min="0" step="0.1" value="0.5"></div>
+          <div class="f"><label>Celda m</label><input type="number" id="cCell" min="0.2" max="10" step="0.1" value="1"></div>
+        </div>
+      </details>
+
+      <details class="fold" open>
+        <summary class="with-hist"><span>Editor del mapa</span>
+          <span class="hist-btns">
+            <button type="button" class="mini-btn" id="undoBtn" title="Deshacer (Ctrl+Z)" aria-label="Deshacer" disabled><svg class="icon" aria-hidden="true"><use href="#i-undo-2"></use></svg></button>
+            <button type="button" class="mini-btn" id="redoBtn" title="Rehacer (Ctrl+Y)" aria-label="Rehacer" disabled><svg class="icon" aria-hidden="true"><use href="#i-redo-2"></use></svg></button>
+          </span>
+        </summary>
+        <div class="seg" id="mapTools">
+          <button data-tool="move" class="active" title="Mover" aria-label="Mover"><svg class="icon" aria-hidden="true"><use href="#i-move"></use></svg></button>
+          <button data-tool="wall" title="Pintar muro" aria-label="Pintar muro"><svg class="icon" aria-hidden="true"><use href="#i-brick-wall"></use></svg></button>
+          <button data-tool="erase" title="Borrar muro" aria-label="Borrar muro"><svg class="icon" aria-hidden="true"><use href="#i-eraser"></use></svg></button>
+          <button data-tool="depot" title="Mover depósito" aria-label="Mover depósito"><svg class="icon" aria-hidden="true"><use href="#i-plug"></use></svg></button>
+          <button data-tool="task" title="Añadir parada" aria-label="Añadir parada"><svg class="icon" aria-hidden="true"><use href="#i-map-pin"></use></svg></button>
+        </div>
+        <div class="grid2" style="margin-top:10px">
+          <select id="gridSize" title="Tamaño del mapa">
+            <option value="17x11">17 × 11</option>
+            <option value="25x15" selected>25 × 15</option>
+            <option value="35x21">35 × 21</option>
+            <option value="47x29">47 × 29</option>
+          </select>
+          <select id="gridPreset" title="Plantilla del mapa">
+            <option value="warehouse" selected>Almacén</option>
+            <option value="empty">Vacío</option>
+            <option value="random">Aleatorio</option>
+          </select>
+        </div>
+        <div class="actions">
+          <button class="btn" id="applyMap">Aplicar</button>
+          <input type="number" id="genCount" min="1" max="40" step="1" value="10" title="Nº de pedidos" style="width:64px">
+          <button class="btn" id="generateTasks" title="Generar pedidos aleatorios"><svg class="icon" aria-hidden="true"><use href="#i-dices"></use></svg>Pedidos</button>
+          <button class="btn" id="clearTasks" title="Vaciar pedidos"><svg class="icon" aria-hidden="true"><use href="#i-trash-2"></use></svg>Vaciar</button>
+        </div>
+      </details>
+    </aside>
+  </div>
+
+  <div class="kpis">
+    <div class="kpi hero"><b id="kCost">—</b><small>Coste €</small></div>
+    <div class="kpi saving"><b id="kSaving">—</b><small>Ahorro vs. sin agrupar</small></div>
+    <div class="kpi"><b id="kDist">—</b><small>Distancia m</small></div>
+    <div class="kpi"><b id="kTime">—</b><small>Tiempo min</small></div>
+    <div class="kpi"><b id="kCycle">—</b><small>Ciclo min</small></div>
+    <div class="kpi"><b id="kImbal">—</b><small>Desequilibrio min</small></div>
+    <div class="kpi"><b id="kAgvs">—</b><small>AGVs</small></div>
+    <div class="kpi"><b id="kLoad">—</b><small>Carga %</small></div>
+  </div>
+
+  <div class="results">
+    <section class="card">
+      <h3>Rutas</h3>
+      <div class="sub" id="routesSub"></div>
+      <div id="routesList"></div>
+    </section>
+    <section class="card">
+      <h3>Pedidos</h3>
+      <div class="sub" id="ordersSub"></div>
+      <div class="table-wrap">
+        <table class="orders">
+          <thead><tr><th>Pedido</th><th>Pos</th><th>kg</th><th>s</th><th>AGV</th><th></th></tr></thead>
+          <tbody id="ordersBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+</div>
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<script>
+'use strict';
+
+/* =====================================================================
+   NÚCLEO PURO (sin DOM)
+   ===================================================================== */
+
+/* ----------------------------- rejilla ----------------------------- */
+const DIRS4 = [[-1,0],[1,0],[0,-1],[0,1]];
+const EPS = 1e-9;
+
+function emptyGrid(cols, rows){
+  const g = {cols, rows, walls: new Uint8Array(cols*rows)};
+  for(let c = 0; c < cols; c++){ g.walls[c] = 1; g.walls[(rows-1)*cols + c] = 1; }
+  for(let r = 0; r < rows; r++){ g.walls[r*cols] = 1; g.walls[r*cols + cols-1] = 1; }
+  return g;
+}
+function fillWarehouse(g){
+  g.walls.fill(0);
+  for(let c = 0; c < g.cols; c++){ g.walls[c] = 1; g.walls[(g.rows-1)*g.cols + c] = 1; }
+  for(let r = 0; r < g.rows; r++){ g.walls[r*g.cols] = 1; g.walls[r*g.cols + g.cols-1] = 1; }
+  for(let r = 3; r < g.rows - 2; r += 3){
+    for(const rr of [r, r + 1]){
+      if(rr >= g.rows - 1) continue;
+      for(let c = 1; c < g.cols - 1; c++){
+        if(c % 5 === 1) continue;            // pasillos verticales
+        g.walls[rr*g.cols + c] = 1;
+      }
+    }
+  }
+}
+function randomWalls(g, density){
+  g.walls.fill(0);
+  for(let c = 0; c < g.cols; c++){ g.walls[c] = 1; g.walls[(g.rows-1)*g.cols + c] = 1; }
+  for(let r = 0; r < g.rows; r++){ g.walls[r*g.cols] = 1; g.walls[r*g.cols + g.cols-1] = 1; }
+  for(let r = 1; r < g.rows - 1; r++){
+    for(let c = 1; c < g.cols - 1; c++){
+      g.walls[r*g.cols + c] = (Math.random() < density) ? 1 : 0;
+    }
+  }
+  // dejar libre la esquina del depósito por defecto
+  g.walls[1*g.cols + 1] = 0;
+}
+function cellIndex(g, r, c){ return r*g.cols + c; }
+function gridNeighbors4(g, idx){
+  const r = Math.floor(idx / g.cols), c = idx % g.cols;
+  const out = [];
+  for(const [dr, dc] of DIRS4){
+    const nr = r + dr, nc = c + dc;
+    if(nr < 0 || nr >= g.rows || nc < 0 || nc >= g.cols) continue;
+    const ni = nr*g.cols + nc;
+    if(!g.walls[ni]) out.push(ni);
+  }
+  return out;
+}
+function bfsTree(g, srcIdx){
+  const n = g.cols * g.rows;
+  const dist = new Int32Array(n).fill(-1);
+  const prev = new Int32Array(n).fill(-1);
+  const q = [srcIdx]; let head = 0;
+  dist[srcIdx] = 0;
+  while(head < q.length){
+    const cur = q[head++];
+    for(const ni of gridNeighbors4(g, cur)){
+      if(dist[ni] === -1){ dist[ni] = dist[cur] + 1; prev[ni] = cur; q.push(ni); }
+    }
+  }
+  return {dist, prev};
+}
+
+/* ----------------------------- optimizador VRP ----------------------------- */
+function ffdEstimate(demands, capacity){
+  const bins = [];
+  for(const d of [...demands].sort((a,b) => b - a)){
+    let placed = false;
+    for(let i = 0; i < bins.length; i++){
+      if(bins[i] + d <= capacity + EPS){ bins[i] += d; placed = true; break; }
+    }
+    if(!placed) bins.push(d);
+  }
+  return Math.max(bins.length, 1);
+}
+
+class RouteOptimizer {
+  constructor(d, dem, serv, fleet, costs){
+    this.d = d; this.dem = dem; this.serv = serv; this.fleet = fleet; this.costs = costs;
+  }
+  seqDistance(seq){
+    if(!seq.length) return 0;
+    const d = this.d; let total = d[0][seq[0]];
+    for(let i = 0; i < seq.length - 1; i++) total += d[seq[i]][seq[i+1]];
+    return total + d[seq[seq.length - 1]][0];
+  }
+  seqLoad(seq){ let s = 0; for(const i of seq) s += this.dem[i]; return s; }
+  routeStats(seq){
+    const dist = this.seqDistance(seq);
+    const load = this.seqLoad(seq);
+    let service = 0; for(const i of seq) service += this.serv[i];
+    const dur = dist / this.fleet.speed + service;
+    const cost = dist * this.costs.costPerMeter +
+                 (dur / 3600) * this.costs.costPerHour + this.fleet.fixedCost;
+    return {dist, dur, load, cost};
+  }
+  score(routes){
+    const stats = routes.filter(r => r.length).map(r => this.routeStats(r));
+    if(!stats.length) return {score: 0, stats: []};
+    let totalCost = 0; let makespan = 0;
+    for(const s of stats){ totalCost += s.cost; makespan = Math.max(makespan, s.dur / 60); }
+    return {score: totalCost + this.costs.balanceWeight * makespan, stats};
+  }
+  initialRoutes(n){
+    const capacity = this.fleet.capacity;
+    const fixed = this.fleet.fixedCost;
+    let routes = [];
+    for(let i = 1; i <= n; i++) routes.push([i]);
+    for(;;){
+      let bestGain = -Infinity, best = null;
+      const mustMerge = routes.length > this.fleet.vehicles;
+      for(let ia = 0; ia < routes.length; ia++){
+        const a = routes[ia];
+        for(let ib = 0; ib < routes.length; ib++){
+          if(ia === ib) continue;
+          const b = routes[ib];
+          if(this.seqLoad(a) + this.seqLoad(b) > capacity + EPS) continue;
+          const da = this.seqDistance(a), db = this.seqDistance(b);
+          let sa = 0, sb = 0;
+          for(const i of a) sa += this.serv[i];
+          for(const i of b) sb += this.serv[i];
+          const dura = da / this.fleet.speed + sa, durb = db / this.fleet.speed + sb;
+          const candidates = [a.concat(b), a.concat([...b].reverse())];
+          for(const merged of candidates){
+            const dm = this.seqDistance(merged);
+            let sm = 0; for(const i of merged) sm += this.serv[i];
+            const durm = dm / this.fleet.speed + sm;
+            const gain = fixed + (da + db - dm) * this.costs.costPerMeter +
+                         ((dura + durb - durm) / 3600) * this.costs.costPerHour;
+            if(gain > bestGain){ bestGain = gain; best = {ia, ib, merged}; }
+          }
+        }
+      }
+      if(!best) break;
+      if(!mustMerge && bestGain <= EPS) break;
+      routes = routes.filter((_, k) => k !== best.ia && k !== best.ib);
+      routes.push(best.merged);
+    }
+    if(routes.length > this.fleet.vehicles) return null;
+    return routes;
+  }
+  improve(routes){
+    routes = routes.filter(r => r.length).map(r => r.slice());
+    let bestScore = this.score(routes).score;
+    const K = this.fleet.vehicles, cap = this.fleet.capacity;
+    const evalTrial = (trial) => {
+      const cleaned = trial.filter(r => r.length);
+      if(cleaned.length > K) return null;
+      return this.score(cleaned).score;
+    };
+    let moves = 0, moved = true;
+    while(moved && moves < 400){
+      moved = false; moves++;
+
+      // 1) 2-opt intra-ruta
+      for(let ri = 0; ri < routes.length && !moved; ri++){
+        const r = routes[ri];
+        if(r.length < 3) continue;
+        for(let i = 0; i < r.length - 1 && !moved; i++){
+          for(let j = i + 1; j < r.length && !moved; j++){
+            const cand = r.slice(0, i).concat(r.slice(i, j + 1).reverse(), r.slice(j + 1));
+            const trial = routes.map(x => x.slice()); trial[ri] = cand;
+            const sc = evalTrial(trial);
+            if(sc !== null && sc + EPS < bestScore){ routes = trial.filter(x => x.length); bestScore = sc; moved = true; }
+          }
+        }
+      }
+      if(moved) continue;
+
+      // 2) relocate
+      for(let a = 0; a < routes.length && !moved; a++){
+        const ra = routes[a];
+        for(let i = 0; i < ra.length && !moved; i++){
+          const t = ra[i];
+          const rem = ra.slice(0, i).concat(ra.slice(i + 1));
+          for(let b = 0; b < routes.length && !moved; b++){
+            if(b === a) continue;
+            const rb = routes[b];
+            if(this.seqLoad(rb) + this.dem[t] > cap + EPS) continue;
+            for(let pos = 0; pos <= rb.length && !moved; pos++){
+              const trial = routes.map(x => x.slice());
+              trial[a] = rem; trial[b] = rb.slice(0, pos).concat([t], rb.slice(pos));
+              const sc = evalTrial(trial);
+              if(sc !== null && sc + EPS < bestScore){ routes = trial.filter(x => x.length); bestScore = sc; moved = true; }
+            }
+          }
+          if(!moved && routes.length < K && ra.length > 1){
+            const trial = routes.map(x => x.slice());
+            trial[a] = rem; trial.push([t]);
+            const sc = evalTrial(trial);
+            if(sc !== null && sc + EPS < bestScore){ routes = trial.filter(x => x.length); bestScore = sc; moved = true; }
+          }
+        }
+      }
+      if(moved) continue;
+
+      // 3) swap entre rutas
+      for(let a = 0; a < routes.length && !moved; a++){
+        for(let b = a + 1; b < routes.length && !moved; b++){
+          const ra = routes[a], rb = routes[b];
+          const la = this.seqLoad(ra), lb = this.seqLoad(rb);
+          for(let i = 0; i < ra.length && !moved; i++){
+            for(let j = 0; j < rb.length && !moved; j++){
+              const ta = ra[i], tb = rb[j];
+              if(la - this.dem[ta] + this.dem[tb] > cap + EPS) continue;
+              if(lb - this.dem[tb] + this.dem[ta] > cap + EPS) continue;
+              const na = ra.slice(0, i).concat([tb], ra.slice(i + 1));
+              const nb = rb.slice(0, j).concat([ta], rb.slice(j + 1));
+              const trial = routes.map(x => x.slice()); trial[a] = na; trial[b] = nb;
+              const sc = evalTrial(trial);
+              if(sc !== null && sc + EPS < bestScore){ routes = trial.filter(x => x.length); bestScore = sc; moved = true; }
+            }
+          }
+        }
+      }
+      if(moved) continue;
+
+      // 4) 2-opt* entre rutas
+      for(let a = 0; a < routes.length && !moved; a++){
+        for(let b = a + 1; b < routes.length && !moved; b++){
+          const ra = routes[a], rb = routes[b];
+          for(let i = 0; i <= ra.length && !moved; i++){
+            for(let j = 0; j <= rb.length && !moved; j++){
+              const na = ra.slice(0, i).concat(rb.slice(j));
+              const nb = rb.slice(0, j).concat(ra.slice(i));
+              if(this.seqLoad(na) > cap + EPS || this.seqLoad(nb) > cap + EPS) continue;
+              const trial = routes.map(x => x.slice()); trial[a] = na; trial[b] = nb;
+              const sc = evalTrial(trial);
+              if(sc !== null && sc + EPS < bestScore){ routes = trial.filter(x => x.length); bestScore = sc; moved = true; }
+            }
+          }
+        }
+      }
+    }
+    return routes;
+  }
+}
+
+/**
+ * Optimiza rutas de AGVs en el almacén.
+ * grid: {cols, rows, walls}, depot: {r,c}, tasks: [{id,name,r,c,demand,service}]
+ * fleet: {vehicles, capacity, speed, fixedCost}
+ * costs: {cellSize, costPerMeter, costPerHour, balanceWeight}
+ */
+function optimizeWarehouseRoutes(grid, depot, tasks, fleet, costs){
+  if(fleet.vehicles < 1) throw new Error('La flota debe tener al menos un AGV');
+  if(!(fleet.capacity > 0) || !(fleet.speed > 0)) throw new Error('Capacidad y velocidad de la flota deben ser positivas');
+  if(!(costs.cellSize > 0)) throw new Error('El tamaño de celda debe ser positivo');
+  const depotIdx = depot.r*grid.cols + depot.c;
+  if(grid.walls[depotIdx]) throw new Error('El depósito debe estar en una celda libre');
+
+  const base = {feasible: true, message: '', routes: [], unassigned: [], totalCost: 0, totalDistance: 0,
+                totalDurationMin: 0, makespanMin: 0, imbalanceMin: 0, avgLoadPct: 0, usedVehicles: 0, score: 0,
+                baselineCost: 0, savingPct: 0};
+  if(!tasks.length){ return Object.assign({}, base, {message: 'Sin pedidos que optimizar'}); }
+
+  const trees = new Map();
+  const treeFor = (cellIdx) => { if(!trees.has(cellIdx)) trees.set(cellIdx, bfsTree(grid, cellIdx)); return trees.get(cellIdx); };
+  const depotTree = treeFor(depotIdx);
+
+  const unassigned = [], eligible = [];
+  for(const t of tasks){
+    const idx = t.r*grid.cols + t.c;
+    if(grid.walls[idx]){ unassigned.push(t); continue; }
+    if(depotTree.dist[idx] < 0){ unassigned.push(t); continue; }
+    if(t.demand > fleet.capacity + EPS){ unassigned.push(t); continue; }
+    eligible.push(t);
+  }
+  if(!eligible.length){
+    return Object.assign({}, base, {feasible: false, message: 'Ningún pedido es asignable: revisa ubicaciones y capacidades', unassigned});
+  }
+  const totalDemand = eligible.reduce((s, t) => s + t.demand, 0);
+  if(totalDemand > fleet.vehicles * fleet.capacity + EPS){
+    return Object.assign({}, base, {feasible: false, unassigned: unassigned.concat(eligible),
+      message: 'Capacidad insuficiente: demanda total ' + Math.round(totalDemand) + ' kg > capacidad de la flota ' +
+               Math.round(fleet.vehicles * fleet.capacity) + ' kg (' + fleet.vehicles + ' AGVs × ' +
+               Math.round(fleet.capacity) + ' kg)'});
+  }
+
+  const n = eligible.length;
+  const nodeCells = [depotIdx].concat(eligible.map(t => t.r*grid.cols + t.c));
+  const d = Array.from({length: n + 1}, () => new Array(n + 1).fill(0));
+  for(let i = 0; i <= n; i++){
+    const tree = treeFor(nodeCells[i]);
+    for(let j = 0; j <= n; j++) d[i][j] = tree.dist[nodeCells[j]] * costs.cellSize;
+  }
+  const dem = [0].concat(eligible.map(t => t.demand));
+  const serv = [0].concat(eligible.map(t => t.service));
+  const solver = new RouteOptimizer(d, dem, serv, fleet, costs);
+  let routes = solver.initialRoutes(n);
+  if(routes === null){
+    const need = ffdEstimate(dem.slice(1), fleet.capacity);
+    return Object.assign({}, base, {feasible: false, unassigned: unassigned.concat(eligible),
+      message: 'La flota de ' + fleet.vehicles + ' AGV(s) no es suficiente por capacidad: se estiman necesarios al menos ' + need + ' AGV(s)'});
+  }
+  routes = solver.improve(routes);
+  const {score, stats} = solver.score(routes);
+  const outRoutes = routes.map((seq, idx) => {
+    const s = stats[idx];
+    return {vehicle: idx + 1, tasks: seq.map(i => eligible[i - 1]), distance_m: s.dist,
+            duration_s: s.dur, load: s.load, cost: s.cost};
+  });
+  const dursMin = outRoutes.map(r => r.duration_s / 60);
+  const makespan = dursMin.length ? Math.max(...dursMin) : 0;
+  const meanDur = dursMin.length ? dursMin.reduce((a, b) => a + b, 0) / dursMin.length : 0;
+  const totalCost = outRoutes.reduce((s, r) => s + r.cost, 0);
+  const avgLoad = outRoutes.length ? outRoutes.reduce((s, r) => s + r.load / fleet.capacity * 100, 0) / outRoutes.length : 0;
+  // Línea base sin agrupar: cada pedido asignable en su propia ruta individual
+  // (ida y vuelta al depósito, sin límite de flota y con los mismos costes).
+  let baselineCost = 0;
+  for(let i = 1; i <= n; i++){
+    const roundTripM = d[0][i] + d[i][0];
+    const dur = roundTripM / fleet.speed + serv[i];
+    baselineCost += roundTripM * costs.costPerMeter +
+                    (dur / 3600) * costs.costPerHour + fleet.fixedCost;
+  }
+  const savingPct = baselineCost > 0 ? (baselineCost - totalCost) / baselineCost * 100 : 0;
+  const msg = unassigned.length
+    ? 'Optimizado con ' + outRoutes.length + ' AGV(s); ' + unassigned.length + ' pedido(s) sin asignar'
+    : 'Rutas optimizadas con ' + outRoutes.length + ' AGV(s)';
+  return {feasible: true, message: msg, routes: outRoutes, unassigned,
+          totalCost, totalDistance: outRoutes.reduce((s, r) => s + r.distance_m, 0),
+          totalDurationMin: dursMin.reduce((a, b) => a + b, 0), makespanMin: makespan,
+          imbalanceMin: makespan - meanDur, avgLoadPct: avgLoad, usedVehicles: outRoutes.length, score,
+          baselineCost, savingPct};
+}
+
+/* =====================================================================
+   INTERFAZ DE USUARIO
+   ===================================================================== */
+if(typeof document !== 'undefined'){
+document.addEventListener('DOMContentLoaded', () => {
+  const $ = id => document.getElementById(id);
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const COLORS = ['#1c8fa6', '#f08c00', '#7048e8', '#2b8a3e', '#d6336c', '#1971c2', '#e8590c', '#5c940d', '#9c36b5', '#0b7285'];
+  const STORAGE_KEY = 'agvRouteOptimizer.warehouse.v1';
+
+  const canvas = $('mapCanvas');
+  const ctx = canvas.getContext('2d');
+  const mapCardEl = canvas.parentElement;
+  const mapTip = $('mapTip');
+  const state = {
+    grid: null, CELL: 26, GW: 650, GH: 390,
+    depot: {r: 1, c: 1},
+    tasks: [], nextTaskId: 1,
+    tool: 'move', painting: false, paintValue: 1, paintCommitted: false,
+    solution: null, geometry: null, stale: false, solutionKey: null,
+    drag: null, hoverTaskId: null, selectedTaskId: null
+  };
+  const sim = { active: false, playing: false, time: 0, duration: 0, lastTs: 0, raf: null, routes: [] };
+  const HISTORY_LIMIT = 50;
+  const history = { undo: [], redo: [] };
+  let paintSnap = null;
+
+  /* ----------------------------- helpers ----------------------------- */
+  function download(filename, content, mime){
+    const blob = (content instanceof Blob) ? content : new Blob([content], {type: mime || 'text/plain;charset=utf-8'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 400);
+  }
+  function setStatus(text, kind){
+    const el = $('optStatus'); el.textContent = text;
+    el.className = 'status' + (kind ? ' ' + kind : '');
+  }
+  function setSeg(container, attr, value){
+    container.querySelectorAll('button').forEach(b => b.classList.toggle('active', b.dataset[attr] === value));
+  }
+  function toast(msg, kind){
+    const wrap = $('toasts'); if(!wrap) return;
+    while(wrap.children.length >= 3) wrap.firstElementChild.remove();
+    const el = document.createElement('div');
+    el.className = 'toast' + (kind ? ' ' + kind : '');
+    el.textContent = msg;
+    wrap.appendChild(el);
+    setTimeout(() => {
+      el.classList.add('leaving');
+      setTimeout(() => el.remove(), 260);
+    }, 2500);
+  }
+  function taskAt(r, c){ return state.tasks.some(t => t.r === r && t.c === c); }
+  function taskHitAt(r, c){
+    for(let i = state.tasks.length - 1; i >= 0; i--){
+      const t = state.tasks[i];
+      if(t.r === r && t.c === c) return t;
+    }
+    return null;
+  }
+  function isDepot(r, c){ return state.depot.r === r && state.depot.c === c; }
+
+  /* ----------------------------- historial (deshacer / rehacer) ----------------------------- */
+  function snapshotState(){
+    return {
+      cols: state.grid.cols, rows: state.grid.rows,
+      walls: new Uint8Array(state.grid.walls),
+      depot: {r: state.depot.r, c: state.depot.c},
+      tasks: state.tasks.map(t => Object.assign({}, t)),
+      nextTaskId: state.nextTaskId
+    };
+  }
+  function restoreSnapshot(snap){
+    state.grid = {cols: snap.cols, rows: snap.rows, walls: new Uint8Array(snap.walls)};
+    state.depot = {r: snap.depot.r, c: snap.depot.c};
+    state.tasks = snap.tasks.map(t => Object.assign({}, t));
+    state.nextTaskId = snap.nextTaskId;
+  }
+  function updateHistoryButtons(){
+    const u = $('undoBtn'), r = $('redoBtn');
+    if(u) u.disabled = history.undo.length === 0;
+    if(r) r.disabled = history.redo.length === 0;
+  }
+  function pushHistorySnapshot(snap){
+    history.undo.push(snap || snapshotState());
+    if(history.undo.length > HISTORY_LIMIT) history.undo.shift();
+    history.redo.length = 0;
+    updateHistoryButtons();
+  }
+  function applySnapshot(snap, verb){
+    restoreSnapshot(snap);
+    paintSnap = null; state.painting = false; state.paintCommitted = false; state.drag = null;
+    state.hoverTaskId = null;
+    if(state.selectedTaskId && !state.tasks.some(t => t.id === state.selectedTaskId)) state.selectedTaskId = null;
+    hideMapTip();
+    setupCanvas();
+    updateCursor(null);
+    invalidate('Cambios ' + verb + ': vuelve a optimizar');
+    updateHistoryButtons();
+  }
+  function undo(){
+    if(!history.undo.length) return;
+    const snap = history.undo.pop();
+    history.redo.push(snapshotState());
+    if(history.redo.length > HISTORY_LIMIT) history.redo.shift();
+    applySnapshot(snap, 'deshechos');
+    toast('Deshecho');
+  }
+  function redo(){
+    if(!history.redo.length) return;
+    const snap = history.redo.pop();
+    history.undo.push(snapshotState());
+    if(history.undo.length > HISTORY_LIMIT) history.undo.shift();
+    applySnapshot(snap, 'rehechos');
+    toast('Rehecho');
+  }
+
+  /* ----------------------------- configuración ----------------------------- */
+  function readFleet(){
+    const num = (id, def, lo) => { const v = parseFloat($(id).value); const x = isFinite(v) ? v : def; return Math.max(lo, x); };
+    return {
+      vehicles: Math.max(1, Math.round(num('fAgvs', 2, 1))),
+      capacity: num('fCap', 70, 0.1),
+      speed: num('fSpeed', 1.2, 0.05),
+      fixedCost: num('fFixed', 4, 0)
+    };
+  }
+  function readCosts(){
+    const num = (id, def, lo) => { const v = parseFloat($(id).value); const x = isFinite(v) ? v : def; return Math.max(lo, x); };
+    return {
+      costPerMeter: num('cMeter', 0.02, 0),
+      costPerHour: num('cHour', 15, 0),
+      balanceWeight: num('cBalance', 0.5, 0),
+      cellSize: Math.max(0.05, num('cCell', 1, 0.05))
+    };
+  }
+  function applyConfigInputs(fleet, costs){
+    $('fAgvs').value = fleet.vehicles; $('fCap').value = fleet.capacity;
+    $('fSpeed').value = fleet.speed; $('fFixed').value = fleet.fixedCost;
+    $('cMeter').value = costs.costPerMeter; $('cHour').value = costs.costPerHour;
+    $('cBalance').value = costs.balanceWeight; $('cCell').value = costs.cellSize;
+  }
+
+  /* ----------------------------- persistencia ----------------------------- */
+  function saveState(){
+    try{
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        grid: {cols: state.grid.cols, rows: state.grid.rows, walls: Array.from(state.grid.walls)},
+        depot: state.depot, tasks: state.tasks, nextTaskId: state.nextTaskId,
+        fleet: readFleet(), costs: readCosts()
+      }));
+    }catch(_){}
+  }
+  function loadState(){
+    try{
+      const raw = localStorage.getItem(STORAGE_KEY); if(!raw) return null;
+      const d = JSON.parse(raw);
+      if(!d || !d.grid || !Array.isArray(d.grid.walls) || !Array.isArray(d.tasks) || !d.depot) return null;
+      if(d.grid.walls.length !== d.grid.cols * d.grid.rows) return null;
+      const grid = {cols: d.grid.cols, rows: d.grid.rows, walls: Uint8Array.from(d.grid.walls)};
+      if(grid.walls[cellIndex(grid, d.depot.r, d.depot.c)]) return null;
+      const tasks = d.tasks.filter(t => t && t.r >= 0 && t.r < grid.rows && t.c >= 0 && t.c < grid.cols)
+        .map(t => ({id: String(t.id), name: String(t.name), r: +t.r, c: +t.c,
+                    demand: Math.max(0.1, +t.demand || 1), service: Math.max(0, +t.service || 0)}));
+      if(d.fleet) applyConfigInputs(Object.assign({vehicles:2, capacity:70, speed:1.2, fixedCost:4}, d.fleet),
+                                    Object.assign({costPerMeter:0.02, costPerHour:15, balanceWeight:0.5, cellSize:1}, d.costs || {}));
+      return {grid, depot: {r: +d.depot.r, c: +d.depot.c}, tasks, nextTaskId: +d.nextTaskId || (tasks.length + 1)};
+    }catch(_){ return null; }
+  }
+
+  /* ----------------------------- escena por defecto ----------------------------- */
+  function freeCells(grid, exclude){
+    const out = [];
+    for(let r = 1; r < grid.rows - 1; r++)
+      for(let c = 1; c < grid.cols - 1; c++){
+        const idx = r*grid.cols + c;
+        if(!grid.walls[idx] && !(exclude && exclude(r, c))) out.push({r, c});
+      }
+    return out;
+  }
+  function defaultScenario(){
+    const grid = emptyGrid(25, 15);
+    fillWarehouse(grid);
+    const depot = {r: 1, c: 1};
+    const spots = [[1,6],[2,11],[1,16],[5,6],[5,16],[8,11],[8,21],[11,6],[11,16],[13,21]];
+    const demands = [12, 8, 15, 10, 18, 7, 14, 9, 11, 13];
+    const services = [30, 20, 45, 25, 40, 20, 35, 25, 30, 35];
+    const tasks = spots.map((s, i) => ({
+      id: 'P' + (i + 1), name: 'Pedido ' + (i + 1), r: s[0], c: s[1],
+      demand: demands[i], service: services[i]
+    }));
+    applyConfigInputs({vehicles: 2, capacity: 70, speed: 1.2, fixedCost: 4},
+                      {costPerMeter: 0.02, costPerHour: 15, balanceWeight: 0.5, cellSize: 1});
+    return {grid, depot, tasks, nextTaskId: tasks.length + 1};
+  }
+
+  /* ----------------------------- geometría / dibujo ----------------------------- */
+  function setupCanvas(){
+    const g = state.grid;
+    const CELL = Math.max(10, Math.floor(800 / g.cols));
+    state.CELL = CELL; state.GW = g.cols * CELL; state.GH = g.rows * CELL;
+    canvas.width = state.GW * 2; canvas.height = state.GH * 2;
+    canvas.style.maxWidth = state.GW + 'px';
+    ctx.setTransform(2, 0, 0, 2, 0, 0);
+  }
+  function computeGeometry(){
+    const sol = state.solution;
+    if(!sol || !sol.feasible || !sol.routes.length) return null;
+    const g = state.grid;
+    const depotIdx = cellIndex(g, state.depot.r, state.depot.c);
+    const trees = new Map();
+    const treeFor = (idx) => { if(!trees.has(idx)) trees.set(idx, bfsTree(g, idx)); return trees.get(idx); };
+    const cs = readCosts().cellSize;
+    const speed = readFleet().speed;
+    const out = [];
+    for(const route of sol.routes){
+      const cellsSeq = [depotIdx].concat(route.tasks.map(t => cellIndex(g, t.r, t.c)), [depotIdx]);
+      const poly = [];
+      for(let i = 1; i < cellsSeq.length; i++){
+        const a = cellsSeq[i - 1], b = cellsSeq[i];
+        const tree = treeFor(a);
+        const leg = []; let cur = b, guard = 0;
+        while(cur !== -1 && guard++ < g.cols * g.rows + 5){ leg.push(cur); if(cur === a) break; cur = tree.prev[cur]; }
+        leg.reverse();
+        if(poly.length === 0) poly.push(...leg); else poly.push(...leg.slice(1));
+      }
+      const stops = []; let cumDist = 0, cumService = 0;
+      for(const t of route.tasks){
+        const tIdx = cellIndex(g, t.r, t.c);
+        const prevTask = stops.length ? stops[stops.length - 1].task : null;
+        const fromIdx = prevTask ? cellIndex(g, prevTask.r, prevTask.c) : depotIdx;
+        const legDist = treeFor(fromIdx).dist[tIdx];
+        cumDist += legDist * cs;
+        stops.push({task: t, arrivalMin: (cumDist / speed + cumService) / 60});
+        cumService += t.service;
+      }
+      out.push({poly, stops});
+    }
+    return out;
+  }
+  function routeColor(i){ return COLORS[i % COLORS.length]; }
+
+  function drawStar(c, cx, cy, outer, inner, fill){
+    c.beginPath();
+    for(let i = 0; i < 10; i++){
+      const ang = -Math.PI/2 + i*Math.PI/5; const rad = (i % 2 === 0) ? outer : inner;
+      const x = cx + Math.cos(ang)*rad, y = cy + Math.sin(ang)*rad;
+      if(i === 0) c.moveTo(x, y); else c.lineTo(x, y);
+    }
+    c.closePath(); c.fillStyle = fill; c.fill(); c.lineWidth = 1.6; c.strokeStyle = '#fff'; c.stroke();
+  }
+
+  /* ----------------------------- simulación en tiempo real ----------------------------- */
+  function pointAtPolyIndex(pts, f){
+    const n = pts.length;
+    if(!n) return [0, 0];
+    if(n === 1) return pts[0];
+    const cl = clamp(f, 0, n - 1);
+    const i0 = Math.min(Math.floor(cl), n - 2);
+    const frac = cl - i0;
+    const a = pts[i0], b = pts[i0 + 1];
+    return [a[0] + (b[0] - a[0]) * frac, a[1] + (b[1] - a[1]) * frac];
+  }
+  function simStateAt(rt, t){
+    const m = rt.route.tasks.length;
+    const served = new Array(m).fill(false);
+    for(const ph of rt.phases){ if(ph.type === 'service' && t >= ph.end) served[ph.stopIndex] = true; }
+    const last = rt.phases[rt.phases.length - 1];
+    if(t >= last.end){
+      const p = rt.pts[rt.pts.length - 1];
+      return {x: p[0], y: p[1], served, finished: true, floatIdx: rt.pts.length - 1,
+              text: 'Finalizado · de vuelta en el depósito'};
+    }
+    const ph = rt.phases.find(p2 => t < p2.end) || last;
+    if(ph.type === 'service'){
+      const p = rt.pts[ph.atIdx];
+      return {x: p[0], y: p[1], served, finished: false, floatIdx: ph.atIdx,
+              text: 'Sirviendo ' + ph.task.name + ' · quedan ' + fmt(Math.max(0, ph.end - t), 0) + ' s'};
+    }
+    const frac = ph.end > ph.start ? clamp((t - ph.start) / (ph.end - ph.start), 0, 1) : 1;
+    const fIdx = ph.fromIdx + (ph.toIdx - ph.fromIdx) * frac;
+    const [x, y] = pointAtPolyIndex(rt.pts, fIdx);
+    const text = (ph.type === 'move')
+      ? 'En ruta a ' + ph.task.name + ' · parada ' + (ph.stopIndex + 1) + '/' + m
+      : 'Regresando al depósito';
+    return {x, y, served, finished: false, floatIdx: fIdx, text};
+  }
+  function buildSimRoutes(){
+    const sol = state.solution, g = state.grid, CELL = state.CELL;
+    if(!sol || !sol.feasible || !state.geometry) return [];
+    const cs = readCosts().cellSize, speed = readFleet().speed;
+    return sol.routes.map((route, ri) => {
+      const geom = state.geometry[ri];
+      const pts = geom.poly.map(idx => [(idx % g.cols)*CELL + CELL/2, Math.floor(idx / g.cols)*CELL + CELL/2]);
+      const stopIdx = [];
+      let ptr = 0;
+      for(const t of route.tasks){
+        const target = cellIndex(g, t.r, t.c);
+        let found = -1;
+        for(let k = ptr; k < geom.poly.length; k++){ if(geom.poly[k] === target){ found = k; break; } }
+        if(found === -1) found = ptr;
+        stopIdx.push(found); ptr = found;
+      }
+      const endIdx = Math.max(0, geom.poly.length - 1);
+      let prevIdx = 0, tAcc = 0; const phases = [];
+      route.tasks.forEach((task, k) => {
+        const sIdx = stopIdx[k];
+        const steps = Math.max(0, sIdx - prevIdx);
+        const durMove = steps * cs / speed;
+        phases.push({type: 'move', start: tAcc, end: tAcc + durMove, fromIdx: prevIdx, toIdx: sIdx, stopIndex: k, task});
+        tAcc += durMove;
+        phases.push({type: 'service', start: tAcc, end: tAcc + task.service, atIdx: sIdx, stopIndex: k, task});
+        tAcc += task.service;
+        prevIdx = sIdx;
+      });
+      const retSteps = Math.max(0, endIdx - prevIdx);
+      const durRet = retSteps * cs / speed;
+      phases.push({type: 'return', start: tAcc, end: tAcc + durRet, fromIdx: prevIdx, toIdx: endIdx});
+      tAcc += durRet;
+      return {route, ri, color: routeColor(ri), pts, phases, total: tAcc};
+    });
+  }
+  function fmtClock(sec){
+    const s = Math.max(0, Math.floor(sec || 0));
+    return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+  }
+  function updateSimUI(){
+    const toggle = $('simToggle'), reset = $('simReset'), speed = $('simSpeed'), clock = $('simClock'), tl = $('simTimeline');
+    const active = sim.active;
+    toggle.disabled = !active; reset.disabled = !active; speed.disabled = !active; tl.disabled = !active;
+    const setBtn = (iconName, label) => {
+      toggle.innerHTML = '<svg class="icon" aria-hidden="true"><use href="#i-' + iconName + '"></use></svg><span>' + label + '</span>';
+    };
+    if(!active){
+      setBtn('play', 'Iniciar');
+      clock.textContent = 't = --:-- / --:--';
+      tl.max = '0'; tl.value = '0';
+      return;
+    }
+    if(sim.playing) setBtn('pause', 'Pausar');
+    else if(sim.time >= sim.duration && sim.duration > 0) setBtn('rotate-ccw', 'Repetir');
+    else if(sim.time > 0) setBtn('play', 'Reanudar');
+    else setBtn('play', 'Iniciar');
+    clock.textContent = 't = ' + fmtClock(sim.time) + ' / ' + fmtClock(sim.duration);
+    tl.max = String(sim.duration);
+    if(document.activeElement !== tl) tl.value = String(Math.min(sim.time, sim.duration));
+    for(let i = 0; i < sim.routes.length; i++){
+      const rt = sim.routes[i];
+      const el = document.querySelector('[data-route-live="' + i + '"]');
+      if(el){
+        const st = simStateAt(rt, sim.time);
+        el.textContent = st.text + (st.finished ? '' : ' · ' + fmtClock(sim.time) + ' / ' + fmtClock(rt.total));
+      }
+    }
+  }
+  function setupSimulation(autoplay){
+    if(sim.raf){ cancelAnimationFrame(sim.raf); sim.raf = null; }
+    sim.routes = buildSimRoutes();
+    sim.time = 0; sim.duration = sim.routes.length ? Math.max(...sim.routes.map(rt => rt.total)) : 0;
+    sim.playing = false; sim.lastTs = 0;
+    sim.active = sim.routes.length > 0 && sim.duration > 0;
+    updateSimUI();
+    if(autoplay && sim.active) startSim(); else drawMap();
+  }
+  function simFrame(ts){
+    if(!sim.playing || !sim.active){ sim.raf = null; return; }
+    if(!sim.lastTs) sim.lastTs = ts;
+    const dtReal = Math.min(0.25, Math.max(0, (ts - sim.lastTs) / 1000));
+    sim.lastTs = ts;
+    const mult = parseFloat($('simSpeed').value) || 1;
+    sim.time += dtReal * mult;
+    if(sim.time >= sim.duration){ sim.time = sim.duration; sim.playing = false; }
+    drawMap();
+    updateSimUI();
+    if(sim.playing){ sim.raf = requestAnimationFrame(simFrame); }
+    else { sim.raf = null; }
+  }
+  function startSim(){
+    if(!sim.active) return;
+    if(sim.time >= sim.duration) sim.time = 0;
+    sim.playing = true; sim.lastTs = 0;
+    if(sim.raf) cancelAnimationFrame(sim.raf);
+    sim.raf = requestAnimationFrame(simFrame);
+    updateSimUI();
+    drawMap();
+  }
+  function pauseSim(){
+    sim.playing = false; sim.lastTs = 0;
+    if(sim.raf){ cancelAnimationFrame(sim.raf); sim.raf = null; }
+    updateSimUI();
+  }
+  function resetSimulation(){
+    if(sim.raf){ cancelAnimationFrame(sim.raf); sim.raf = null; }
+    sim.active = false; sim.playing = false; sim.time = 0; sim.duration = 0; sim.lastTs = 0; sim.routes = [];
+    updateSimUI();
+  }
+
+  function isValidDrop(kind, taskId, r, c){
+    const g = state.grid;
+    if(r < 0 || r >= g.rows || c < 0 || c >= g.cols) return false;
+    if(g.walls[r*g.cols + c]) return false;
+    if(kind === 'depot') return !state.tasks.some(t => t.r === r && t.c === c);
+    if(state.depot.r === r && state.depot.c === c) return false;
+    return !state.tasks.some(t => t.id !== taskId && t.r === r && t.c === c);
+  }
+  function drawDragGhost(CELL, markerR){
+    const dg = state.drag;
+    if(!dg || !dg.moved || !dg.cur) return;
+    const {r, c} = dg.cur;
+    const valid = isValidDrop(dg.kind, dg.taskId, r, c);
+    const gx = c*CELL + CELL/2, gy = r*CELL + CELL/2;
+    ctx.save();
+    ctx.globalAlpha = 0.92;
+    ctx.setLineDash([4, 3]);
+    if(dg.kind === 'depot'){
+      const ds = Math.max(9, CELL*0.42);
+      ctx.fillStyle = valid ? '#14324f' : 'rgba(201,42,42,.82)';
+      ctx.beginPath(); ctx.roundRect(gx - ds, gy - ds, ds*2, ds*2, 4); ctx.fill();
+      ctx.lineWidth = 2.2; ctx.strokeStyle = valid ? '#ffb243' : '#ffffff'; ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#fff'; ctx.font = '700 ' + Math.max(9, Math.round(ds*0.95)) + 'px "Segoe UI", system-ui, sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('D', gx, gy + 0.5);
+    } else {
+      ctx.beginPath(); ctx.arc(gx, gy, markerR + 1, 0, Math.PI*2);
+      ctx.fillStyle = valid ? '#1c8fa6' : 'rgba(201,42,42,.85)'; ctx.fill();
+      ctx.lineWidth = 2.4; ctx.strokeStyle = valid ? '#ffb243' : '#ffffff'; ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#fff'; ctx.font = '700 ' + Math.max(8, Math.round(markerR*0.82)) + 'px "Segoe UI", system-ui, sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(String(dg.label || ''), gx, gy + 0.5);
+    }
+    ctx.restore();
+  }
+  function drawTaskHalo(hlId, CELL, markerR){
+    if(!hlId) return;
+    const hl = state.tasks.find(t => t.id === hlId);
+    if(!hl) return;
+    const hx = hl.c*CELL + CELL/2, hy = hl.r*CELL + CELL/2;
+    ctx.save();
+    ctx.beginPath(); ctx.arc(hx, hy, markerR + 5.5, 0, Math.PI*2);
+    ctx.strokeStyle = '#ff9f1a'; ctx.lineWidth = 3; ctx.shadowColor = 'rgba(255,159,26,.85)'; ctx.shadowBlur = 10; ctx.stroke();
+    ctx.beginPath(); ctx.arc(hx, hy, markerR + 9, 0, Math.PI*2);
+    ctx.shadowBlur = 0; ctx.strokeStyle = 'rgba(255,159,26,.5)'; ctx.lineWidth = 1.8; ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawMap(){
+    const g = state.grid; if(!g) return;
+    const CELL = state.CELL, GW = state.GW, GH = state.GH;
+    const sol = state.solution, geom = state.geometry;
+    const stale = !!(sol && state.stale);
+    const fresh = !!(sol && sol.feasible && geom && !stale);
+    ctx.clearRect(0, 0, GW, GH);
+    ctx.fillStyle = '#f7fafc'; ctx.fillRect(0, 0, GW, GH);
+    // celdas
+    for(let r = 0; r < g.rows; r++){
+      for(let c = 0; c < g.cols; c++){
+        if(g.walls[r*g.cols + c]){
+          ctx.fillStyle = '#1f2d3d'; ctx.fillRect(c*CELL, r*CELL, CELL, CELL);
+        } else {
+          ctx.strokeStyle = '#e2eaf1'; ctx.lineWidth = 1;
+          ctx.strokeRect(c*CELL + 0.5, r*CELL + 0.5, CELL - 1, CELL - 1);
+        }
+      }
+    }
+    const center = idx => [(idx % g.cols)*CELL + CELL/2, Math.floor(idx / g.cols)*CELL + CELL/2];
+    const simOn = fresh && sim.active && sim.routes.length > 0;
+    const simStates = simOn ? sim.routes.map(rt => simStateAt(rt, sim.time)) : null;
+
+    // rutas: fondo + progreso recorrido + AGV en movimiento
+    if(sol && sol.feasible && geom){
+      geom.forEach((gr, i) => {
+        const col = routeColor(i);
+        if(gr.poly.length > 1){
+          ctx.beginPath();
+          gr.poly.forEach((idx, k) => {
+            const [x, y] = center(idx);
+            if(k === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          });
+          ctx.strokeStyle = col; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+          ctx.lineWidth = Math.max(2.6, CELL*(simOn ? 0.10 : 0.13));
+          ctx.globalAlpha = stale ? 0.26 : (simOn ? 0.22 : 0.9); ctx.stroke(); ctx.globalAlpha = 1;
+          if(simOn){
+            const st = simStates[i], pts = sim.routes[i].pts, n = pts.length;
+            const f = clamp(st.floatIdx, 0, n - 1);
+            const i0 = Math.min(Math.floor(f), n - 1), frac = f - i0;
+            if(n > 1 && f > 0){
+              ctx.beginPath();
+              for(let k2 = 0; k2 <= i0; k2++){
+                const p2 = pts[k2];
+                if(k2 === 0) ctx.moveTo(p2[0], p2[1]); else ctx.lineTo(p2[0], p2[1]);
+              }
+              if(frac > 0 && i0 < n - 1){
+                const a = pts[i0], b = pts[i0 + 1];
+                ctx.lineTo(a[0] + (b[0] - a[0]) * frac, a[1] + (b[1] - a[1]) * frac);
+              }
+              ctx.strokeStyle = col; ctx.lineWidth = Math.max(3.2, CELL*0.14);
+              ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+              ctx.globalAlpha = 0.95; ctx.stroke(); ctx.globalAlpha = 1;
+            }
+          }
+        }
+      });
+    }
+
+    // depósito
+    const dx = state.depot.c*CELL + CELL/2, dy = state.depot.r*CELL + CELL/2;
+    const ds = Math.max(9, CELL*0.42);
+    ctx.fillStyle = '#14324f';
+    ctx.beginPath(); ctx.roundRect(dx - ds, dy - ds, ds*2, ds*2, 4); ctx.fill();
+    ctx.lineWidth = 1.8; ctx.strokeStyle = '#ffffff'; ctx.stroke();
+    ctx.fillStyle = '#ffffff'; ctx.font = '700 ' + Math.max(9, Math.round(ds*0.95)) + 'px "Segoe UI", system-ui, sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('D', dx, dy + 0.5);
+
+    // marcadores de paradas (solución vigente) o pedidos actuales (sin solución / obsoleta)
+    const markerR = Math.max(8, CELL*0.37);
+    if(fresh){
+      geom.forEach((gr, i) => {
+        const col = routeColor(i);
+        gr.stops.forEach((st, k) => {
+          const [x, y] = center(cellIndex(g, st.task.r, st.task.c));
+          const served = simOn && simStates[i].served[k];
+          ctx.beginPath(); ctx.arc(x, y, markerR, 0, Math.PI*2);
+          if(served){
+            ctx.fillStyle = '#ffffff'; ctx.fill(); ctx.lineWidth = 2.4; ctx.strokeStyle = col; ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(x - markerR*0.42, y + markerR*0.02);
+            ctx.lineTo(x - markerR*0.1, y + markerR*0.34);
+            ctx.lineTo(x + markerR*0.46, y - markerR*0.3);
+            ctx.strokeStyle = col; ctx.lineWidth = Math.max(1.9, markerR*0.24);
+            ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.stroke();
+          } else {
+            ctx.fillStyle = col; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.stroke();
+            ctx.fillStyle = '#fff'; ctx.font = '700 ' + Math.max(8, Math.round(markerR*0.95)) + 'px "Segoe UI", system-ui, sans-serif';
+            ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(String(k + 1), x, y + 0.5);
+          }
+        });
+      });
+      if(sol.unassigned && sol.unassigned.length){
+        for(const t of sol.unassigned){
+          const [x, y] = center(cellIndex(g, t.r, t.c));
+          ctx.beginPath(); ctx.arc(x, y, markerR, 0, Math.PI*2);
+          ctx.fillStyle = '#c92a2a'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.stroke();
+          ctx.fillStyle = '#fff'; ctx.font = '700 ' + Math.max(9, Math.round(markerR*1.05)) + 'px "Segoe UI", system-ui, sans-serif';
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('!', x, y + 0.5);
+        }
+      }
+      // AGVs en movimiento
+      if(simOn){
+        sim.routes.forEach((rt, i) => {
+          const st = simStates[i];
+          const bw = 60, bh = 24;
+          ctx.save();
+          ctx.shadowColor = 'rgba(0,0,0,.4)'; ctx.shadowBlur = 8; ctx.shadowOffsetY = 2.5;
+          ctx.fillStyle = rt.color;
+          ctx.beginPath(); ctx.roundRect(st.x - bw/2, st.y - bh/2, bw, bh, 12); ctx.fill();
+          ctx.restore();
+          ctx.beginPath(); ctx.roundRect(st.x - bw/2, st.y - bh/2, bw, bh, 12);
+          ctx.lineWidth = 2; ctx.strokeStyle = '#ffffff'; ctx.stroke();
+          ctx.fillStyle = '#fff'; ctx.font = '800 11.5px "Segoe UI", system-ui, sans-serif';
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText('AGV ' + rt.route.vehicle, st.x, st.y + 0.5);
+        });
+      }
+    } else {
+      state.tasks.forEach(t => {
+        const [x, y] = center(cellIndex(g, t.r, t.c));
+        ctx.beginPath(); ctx.arc(x, y, markerR, 0, Math.PI*2);
+        ctx.fillStyle = '#1c8fa6'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.stroke();
+        ctx.fillStyle = '#fff'; ctx.font = '700 ' + Math.max(8, Math.round(markerR*0.82)) + 'px "Segoe UI", system-ui, sans-serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(t.id, x, y + 0.5);
+      });
+    }
+    drawTaskHalo(state.hoverTaskId || state.selectedTaskId, CELL, markerR);
+    drawDragGhost(CELL, markerR);
+    ctx.textAlign = 'start'; ctx.textBaseline = 'alphabetic';
+  }
+
+  /* ----------------------------- render KPIs / rutas / tabla ----------------------------- */
+  function fmt(v, d){ return (v === null || v === undefined || !isFinite(v)) ? '—' : Number(v).toFixed(d).replace('.', ','); }
+  const KPI_IDS = ['kCost','kSaving','kDist','kTime','kCycle','kImbal','kAgvs','kLoad'];
+  function renderKpis(){
+    const s = state.solution;
+    const set = (id, val) => { $(id).textContent = val; };
+    if(!s || !s.feasible){
+      KPI_IDS.forEach(id => set(id, '—'));
+      return;
+    }
+    set('kCost', fmt(s.totalCost, 2) + ' €');
+    const sv = Math.round(s.savingPct || 0);
+    set('kSaving', sv > 0 ? '−' + sv + ' %' : (sv < 0 ? '+' + Math.abs(sv) + ' %' : '0 %'));
+    set('kDist', fmt(s.totalDistance, 1) + ' m');
+    set('kTime', fmt(s.totalDurationMin, 1) + ' min');
+    set('kCycle', fmt(s.makespanMin, 1) + ' min');
+    set('kImbal', fmt(s.imbalanceMin, 1) + ' min');
+    const fl = readFleet();
+    set('kAgvs', s.usedVehicles + ' / ' + fl.vehicles);
+    set('kLoad', fmt(s.avgLoadPct, 0) + ' %');
+  }
+  function renderRoutes(){
+    const box = $('routesList'); const sub = $('routesSub');
+    const s = state.solution;
+    box.innerHTML = '';
+    if(!s){ sub.textContent = ''; box.innerHTML = '<div class="empty">Sin rutas calculadas todavía.</div>'; return; }
+    if(!s.feasible){
+      sub.textContent = '';
+      box.innerHTML = '<div class="empty">' + escapeHtml(s.message) + '</div>';
+      return;
+    }
+    const fl = readFleet();
+    sub.textContent = s.routes.length + ' ruta(s) · ' + s.usedVehicles + ' de ' + fl.vehicles + ' AGV(s) en servicio';
+    if(!s.routes.length){ box.innerHTML = '<div class="empty">' + escapeHtml(s.message) + '</div>'; }
+    s.routes.forEach((r, i) => {
+      const col = routeColor(i);
+      const geom = state.geometry ? state.geometry[i] : null;
+      const card = document.createElement('div'); card.className = 'route';
+      const pct = Math.round(r.load / fl.capacity * 100);
+      const head = document.createElement('div'); head.className = 'route-head';
+      head.innerHTML =
+        '<span class="route-dot" style="background:' + col + '"></span>' +
+        '<b>AGV ' + r.vehicle + '</b>' +
+        '<span class="meta">' + fmt(r.cost, 2) + ' € · ' + fmt(r.distance_m, 1) + ' m · ' +
+        fmt(r.duration_s / 60, 1) + ' min · carga ' + fmt(r.load, 0) + '/' + fmt(fl.capacity, 0) + ' kg (' + pct + '%)</span>';
+      card.appendChild(head);
+      const liveEl = document.createElement('div'); liveEl.className = 'route-live';
+      liveEl.dataset.routeLive = String(i);
+      card.appendChild(liveEl);
+      const tbl = document.createElement('table'); tbl.className = 'stops';
+      r.tasks.forEach((t, k) => {
+        const arr = geom && geom.stops[k] ? fmt(geom.stops[k].arrivalMin, 1) + ' min' : '—';
+        const tr = document.createElement('tr');
+        tr.innerHTML = '<td>' + (k + 1) + '</td><td>' + escapeHtml(t.name) +
+          ' <span style="color:var(--muted)">· f' + t.r + ', c' + t.c + ' · ' + fmt(t.demand, 0) + ' kg</span></td><td>' + arr + '</td>';
+        tbl.appendChild(tr);
+      });
+      card.appendChild(tbl);
+      box.appendChild(card);
+    });
+    if(s.unassigned && s.unassigned.length){
+      const note = document.createElement('div'); note.className = 'unassigned-note';
+      note.textContent = 'Sin asignar: ' + s.unassigned.map(t => t.name + ' (' + Math.round(t.demand) + ' kg)').join(', ');
+      box.appendChild(note);
+    }
+  }
+  function escapeHtml(s){ return String(s).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch])); }
+
+  function assignmentOf(taskId){
+    const s = state.solution;
+    if(!s || !s.feasible) return null;
+    for(let i = 0; i < s.routes.length; i++){
+      const r = s.routes[i];
+      const k = r.tasks.findIndex(t => t.id === taskId);
+      if(k >= 0) return {route: i, vehicle: r.vehicle, order: k + 1};
+    }
+    if((s.unassigned || []).some(t => t.id === taskId)) return {unassigned: true};
+    return null;
+  }
+  function selectTask(id, scrollRow){
+    state.selectedTaskId = id;
+    state.hoverTaskId = null;
+    document.querySelectorAll('#ordersBody tr').forEach(tr => {
+      tr.classList.toggle('row-highlight', !!id && tr.dataset.taskId === id);
+    });
+    if(scrollRow && id){
+      const row = Array.from(document.querySelectorAll('#ordersBody tr')).find(tr => tr.dataset.taskId === id);
+      if(row && row.scrollIntoView){
+        try{ row.scrollIntoView({block: 'nearest', inline: 'nearest', behavior: 'smooth'}); }
+        catch(_){ row.scrollIntoView(); }
+      }
+    }
+    drawMap();
+  }
+  function clearSelection(){
+    const had = state.selectedTaskId || state.hoverTaskId;
+    state.selectedTaskId = null; state.hoverTaskId = null;
+    document.querySelectorAll('#ordersBody tr.row-highlight').forEach(tr => tr.classList.remove('row-highlight'));
+    if(had) drawMap();
+  }
+  function renderOrders(){
+    const tbody = $('ordersBody'); tbody.innerHTML = '';
+    const totalKg = state.tasks.reduce((s, t) => s + t.demand, 0);
+    $('ordersSub').textContent = state.tasks.length + ' pedido(s) · ' + fmt(totalKg, 0) + ' kg totales';
+    const ids = new Set(state.tasks.map(t => t.id));
+    if(state.hoverTaskId && !ids.has(state.hoverTaskId)) state.hoverTaskId = null;
+    if(state.selectedTaskId && !ids.has(state.selectedTaskId)) state.selectedTaskId = null;
+    state.tasks.forEach(t => {
+      const tr = document.createElement('tr');
+      tr.dataset.taskId = t.id;
+      if(state.selectedTaskId === t.id) tr.classList.add('row-highlight');
+      tr.addEventListener('mouseenter', () => { state.hoverTaskId = t.id; drawMap(); });
+      tr.addEventListener('mouseleave', () => {
+        if(state.hoverTaskId === t.id){ state.hoverTaskId = null; drawMap(); }
+      });
+      tr.addEventListener('click', e => {
+        if(e.target && e.target.closest && e.target.closest('.del')) return;
+        selectTask(t.id, false);
+      });
+      // nombre
+      const tdName = document.createElement('td');
+      const inName = document.createElement('input'); inName.type = 'text'; inName.value = t.name; inName.style.minWidth = '70px';
+      inName.addEventListener('change', () => {
+        const val = inName.value.trim() || t.id;
+        inName.value = val;
+        if(val === t.name) return;
+        pushHistorySnapshot();
+        t.name = val;
+        invalidate('Cambios en pedidos sin optimizar');
+      });
+      tdName.appendChild(inName); tr.appendChild(tdName);
+      // posición
+      const tdPos = document.createElement('td'); tdPos.className = 'pos'; tdPos.textContent = 'f' + t.r + ' c' + t.c;
+      tr.appendChild(tdPos);
+      // kg
+      const tdKg = document.createElement('td'); tdKg.className = 'num';
+      const inKg = document.createElement('input'); inKg.type = 'number'; inKg.min = '0.1'; inKg.step = '1'; inKg.value = t.demand;
+      inKg.addEventListener('change', () => {
+        const val = Math.max(0.1, parseFloat(inKg.value) || 0.1);
+        inKg.value = val;
+        if(val === t.demand) return;
+        pushHistorySnapshot();
+        t.demand = val;
+        invalidate('Cambios en pedidos sin optimizar');
+      });
+      tdKg.appendChild(inKg); tr.appendChild(tdKg);
+      // servicio
+      const tdSrv = document.createElement('td'); tdSrv.className = 'srv';
+      const inSrv = document.createElement('input'); inSrv.type = 'number'; inSrv.min = '0'; inSrv.step = '5'; inSrv.value = t.service;
+      inSrv.addEventListener('change', () => {
+        const val = Math.max(0, parseFloat(inSrv.value) || 0);
+        inSrv.value = val;
+        if(val === t.service) return;
+        pushHistorySnapshot();
+        t.service = val;
+        invalidate('Cambios en pedidos sin optimizar');
+      });
+      tdSrv.appendChild(inSrv); tr.appendChild(tdSrv);
+      // asignación
+      const tdAsg = document.createElement('td');
+      const a = assignmentOf(t.id);
+      if(a && a.unassigned){ const b = document.createElement('span'); b.className = 'badge'; b.style.background = 'rgba(201,42,42,.25)'; b.style.color = '#ffb4a8'; b.textContent = 'Sin asignar'; tdAsg.appendChild(b); }
+      else if(a){ const b = document.createElement('span'); b.className = 'badge'; b.style.background = routeColor(a.route); b.style.color = '#fff'; b.textContent = 'AGV ' + a.vehicle + ' · #' + a.order; tdAsg.appendChild(b); }
+      else { tdAsg.innerHTML = '<span style="color:var(--muted)">—</span>'; }
+      tr.appendChild(tdAsg);
+      // borrar
+      const tdDel = document.createElement('td');
+      const btn = document.createElement('button'); btn.className = 'del'; btn.title = 'Eliminar pedido';
+      btn.setAttribute('aria-label', 'Eliminar pedido');
+      btn.innerHTML = '<svg class="icon" aria-hidden="true"><use href="#i-trash-2"></use></svg>';
+      btn.addEventListener('click', e => {
+        e.stopPropagation();
+        pushHistorySnapshot();
+        state.tasks = state.tasks.filter(x => x.id !== t.id);
+        invalidate('Pedido eliminado: vuelve a optimizar');
+        toast('Pedido eliminado');
+      });
+      tdDel.appendChild(btn); tr.appendChild(tdDel);
+      tbody.appendChild(tr);
+    });
+  }
+  function renderKpiEmpty(){
+    KPI_IDS.forEach(id => { $(id).textContent = '—'; });
+  }
+  function renderAll(){ drawMap(); renderKpis(); renderRoutes(); renderOrders(); }
+
+  /* ----------------------------- estado / acciones ----------------------------- */
+  function hasFadeableSolution(){
+    return !!(state.solution && state.solution.feasible && state.solution.routes && state.solution.routes.length);
+  }
+  function setStaleUI(){
+    const banner = $('staleBanner');
+    if(banner) banner.classList.toggle('hidden', !state.stale);
+    document.body.classList.toggle('stale-solution', !!state.stale);
+  }
+  function currentStateKey(){
+    const g = state.grid;
+    let h = 2166136261 >>> 0;
+    const mix = str => { for(let i = 0; i < str.length; i++){ h ^= str.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } };
+    mix(g.cols + 'x' + g.rows + '|');
+    let chunk = '';
+    for(let i = 0; i < g.walls.length; i++){
+      chunk += g.walls[i];
+      if(chunk.length >= 512){ mix(chunk); chunk = ''; }
+    }
+    mix(chunk); mix('|');
+    mix(JSON.stringify({depot: state.depot, tasks: state.tasks, fleet: readFleet(), costs: readCosts()}));
+    return h.toString(36);
+  }
+  function solutionStatusKind(sol){
+    if(!sol.feasible) return 'err';
+    if(!sol.routes.length || (sol.unassigned && sol.unassigned.length)) return 'warn';
+    return 'ok';
+  }
+  function clearSolution(){
+    resetSimulation();
+    state.solution = null; state.geometry = null; state.stale = false; state.solutionKey = null;
+    setStaleUI();
+    renderKpiEmpty(); renderRoutes(); renderOrders(); drawMap();
+  }
+  function reactivateSolution(){
+    state.stale = false;
+    setStaleUI();
+    renderKpis(); renderRoutes(); renderOrders();
+    setupSimulation(false);
+    const sol = state.solution;
+    setStatus(sol.message, solutionStatusKind(sol));
+  }
+  function invalidate(msg){
+    saveState();
+    if(hasFadeableSolution()){
+      if(state.solutionKey && currentStateKey() === state.solutionKey){
+        if(state.stale) reactivateSolution();
+        return;
+      }
+      if(!state.stale){
+        state.stale = true;
+        resetSimulation();
+        setStaleUI();
+      }
+      renderKpis(); renderRoutes(); renderOrders(); drawMap();
+      setStatus(msg, 'warn');
+      return;
+    }
+    clearSolution();
+    setStatus(msg, 'warn');
+  }
+  function runOptimize(silent){
+    const showToast = silent !== true;
+    const fleet = readFleet(), costs = readCosts();
+    $('fAgvs').value = fleet.vehicles;
+    let sol;
+    try{
+      sol = optimizeWarehouseRoutes(state.grid, state.depot, state.tasks, fleet, costs);
+    }catch(err){
+      resetSimulation();
+      state.solution = null; state.geometry = null; state.stale = false; state.solutionKey = null;
+      setStaleUI();
+      renderKpiEmpty(); renderRoutes(); drawMap();
+      setStatus('Error: ' + err.message, 'err');
+      if(showToast) toast('Error: ' + err.message, 'err');
+      return;
+    }
+    state.solution = sol;
+    state.geometry = sol.feasible ? computeGeometry() : null;
+    state.stale = false;
+    state.solutionKey = currentStateKey();
+    setStaleUI();
+    resetSimulation();
+    saveState();
+    renderAll();
+    setupSimulation(false);
+    if(sim.active) startSim();
+    setStatus(sol.message, solutionStatusKind(sol));
+    if(showToast){
+      if(!sol.feasible) toast(sol.message, 'err');
+      else if(!sol.routes.length || (sol.unassigned && sol.unassigned.length)) toast(sol.message, 'warn');
+      else toast('Rutas optimizadas');
+    }
+  }
+
+  /* ----------------------------- eventos: mapa ----------------------------- */
+  function cellFromEvent(e){
+    const g = state.grid;
+    const rect = canvas.getBoundingClientRect();
+    const x = (e.clientX - rect.left) * (state.GW / rect.width);
+    const y = (e.clientY - rect.top) * (state.GH / rect.height);
+    const c = Math.floor(x / state.CELL), r = Math.floor(y / state.CELL);
+    if(r < 0 || r >= g.rows || c < 0 || c >= g.cols) return null;
+    return {r, c};
+  }
+  function updateCursor(cell){
+    if(state.drag){ canvas.style.cursor = 'grabbing'; return; }
+    if(state.tool === 'wall' || state.tool === 'erase'){ canvas.style.cursor = 'crosshair'; return; }
+    if(state.tool === 'move'){
+      canvas.style.cursor = (cell && (isDepot(cell.r, cell.c) || taskHitAt(cell.r, cell.c))) ? 'grab' : 'default';
+      return;
+    }
+    canvas.style.cursor = 'pointer';
+  }
+  function paintCellAt(r, c){
+    if(isDepot(r, c) || taskAt(r, c)) return false;
+    const g = state.grid, idx = r*g.cols + c;
+    if(g.walls[idx] === state.paintValue) return false;
+    g.walls[idx] = state.paintValue;
+    return true;
+  }
+  function onPaintChanged(){
+    if(state.paintCommitted) return;
+    state.paintCommitted = true;
+    invalidate('Mapa modificado: vuelve a optimizar');
+  }
+  function endPaint(){
+    if(!state.painting) return;
+    state.painting = false;
+    if(state.paintCommitted){
+      state.paintCommitted = false;
+      pushHistorySnapshot(paintSnap);
+      saveState();
+    }
+    paintSnap = null;
+  }
+  function finishDrag(e, cancelled){
+    const dg = state.drag;
+    if(!dg) return;
+    state.drag = null;
+    try{ canvas.releasePointerCapture(dg.pointerId); }catch(_){}
+    const cell = cancelled ? null : cellFromEvent(e);
+    updateCursor(cell);
+    if(!dg.moved){
+      if(dg.kind === 'task') selectTask(dg.taskId, true);
+      else clearSelection();
+      return;
+    }
+    if(!cell || !isValidDrop(dg.kind, dg.taskId, cell.r, cell.c)){
+      drawMap();
+      if(cell) toast('Celda no válida', 'warn');
+      return;
+    }
+    if(dg.kind === 'depot'){
+      if(cell.r === state.depot.r && cell.c === state.depot.c){ drawMap(); return; }
+      pushHistorySnapshot();
+      state.depot = {r: cell.r, c: cell.c};
+      invalidate('Depósito reubicado: vuelve a optimizar');
+      toast('Depósito reubicado');
+      return;
+    }
+    const t = state.tasks.find(x => x.id === dg.taskId);
+    if(!t || (t.r === cell.r && t.c === cell.c)){ drawMap(); return; }
+    pushHistorySnapshot();
+    t.r = cell.r; t.c = cell.c;
+    invalidate('Pedido ' + t.id + ' reubicado: vuelve a optimizar');
+    toast('Pedido ' + t.id + ' reubicado');
+  }
+  canvas.addEventListener('pointerdown', e => {
+    const cell = cellFromEvent(e); if(!cell) return;
+    const g = state.grid; const {r, c} = cell; const idx = r*g.cols + c;
+    hideMapTip();
+    if(state.tool === 'move'){
+      if(isDepot(r, c)){
+        state.drag = {kind: 'depot', taskId: null, label: 'D', orig: {r, c}, cur: {r, c}, moved: false, pointerId: e.pointerId};
+      } else {
+        const hit = taskHitAt(r, c);
+        if(hit) state.drag = {kind: 'task', taskId: hit.id, label: hit.id, orig: {r, c}, cur: {r, c}, moved: false, pointerId: e.pointerId};
+      }
+      if(state.drag){
+        try{ canvas.setPointerCapture(e.pointerId); }catch(_){}
+        updateCursor(cell);
+      } else {
+        clearSelection();
+      }
+      return;
+    }
+    if(state.tool === 'wall' || state.tool === 'erase'){
+      if(isDepot(r, c)) return;
+      const hit = taskHitAt(r, c);
+      if(hit){ selectTask(hit.id, true); return; }
+      state.paintValue = (state.tool === 'erase') ? 0 : (g.walls[idx] ? 0 : 1);
+      paintSnap = snapshotState();
+      state.paintCommitted = false;
+      state.painting = true;
+      try{ canvas.setPointerCapture(e.pointerId); }catch(_){}
+      if(paintCellAt(r, c)) onPaintChanged();
+      drawMap();
+    } else if(state.tool === 'depot'){
+      if(g.walls[idx]) return;
+      const hit = taskHitAt(r, c);
+      if(hit){ selectTask(hit.id, true); return; }
+      if(isDepot(r, c)) return;
+      pushHistorySnapshot();
+      state.depot = {r, c};
+      invalidate('Depósito reubicado: vuelve a optimizar');
+      toast('Depósito reubicado');
+    } else if(state.tool === 'task'){
+      if(isDepot(r, c) || g.walls[idx]) return;
+      const hit = taskHitAt(r, c);
+      if(hit){ selectTask(hit.id, true); return; }
+      pushHistorySnapshot();
+      const id = 'P' + state.nextTaskId++;
+      state.tasks.push({id, name: 'Pedido ' + id.slice(1), r, c, demand: 10, service: 30});
+      invalidate('Pedido ' + id + ' añadido en f' + r + ', c' + c + ': vuelve a optimizar');
+      toast('Pedido ' + id + ' añadido');
+    }
+  });
+  canvas.addEventListener('pointermove', e => {
+    const cell = cellFromEvent(e);
+    if(state.drag){
+      hideMapTip();
+      const dg = state.drag;
+      if(cell && (!dg.cur || cell.r !== dg.cur.r || cell.c !== dg.cur.c)){
+        dg.cur = {r: cell.r, c: cell.c};
+        dg.moved = !(cell.r === dg.orig.r && cell.c === dg.orig.c);
+        drawMap();
+      }
+      return;
+    }
+    if(state.painting){
+      hideMapTip();
+      if(cell && paintCellAt(cell.r, cell.c)){ onPaintChanged(); drawMap(); }
+      return;
+    }
+    updateCursor(cell);
+    if(!cell){ hideMapTip(); return; }
+    const g = state.grid; const {r, c} = cell;
+    const here = state.tasks.filter(t => t.r === r && t.c === c);
+    let html = '';
+    if(isDepot(r, c)){
+      html = '<b>Depósito</b><br><small>Base de carga · salida y retorno de los AGVs · f' + r + ', c' + c + '</small>';
+    } else if(here.length){
+      html = here.map(t => {
+        const a = state.stale ? null : assignmentOf(t.id);
+        let extra = '';
+        if(a && a.unassigned) extra = ' · <span style="color:#ffb4a8">sin asignar</span>';
+        else if(a && !a.unassigned){
+          const geom = state.geometry ? state.geometry[a.route] : null;
+          const arr = (geom && geom.stops[a.order - 1]) ? ' · llegada ' + fmt(geom.stops[a.order - 1].arrivalMin, 1) + ' min' : '';
+          extra = ' · AGV ' + a.vehicle + ' (parada #' + a.order + ')' + arr;
+        }
+        return '<b>' + escapeHtml(t.name) + '</b> <small>(' + escapeHtml(t.id) + ')</small><br>' +
+               '<small>' + fmt(t.demand, 0) + ' kg · ' + fmt(t.service, 0) + ' s · f' + t.r + ', c' + t.c + extra + '</small>';
+      }).join('<hr style="border:0;border-top:1px solid rgba(255,255,255,.14);margin:4px 0">');
+    } else if(g.walls[r*g.cols + c]){
+      html = '<small>Estantería / muro</small>';
+    } else {
+      hideMapTip(); return;
+    }
+    mapTip.innerHTML = html;
+    mapTip.style.display = 'block';
+    const cardRect = mapCardEl.getBoundingClientRect();
+    let left = e.clientX - cardRect.left + 14, top = e.clientY - cardRect.top + 14;
+    const tw = mapTip.offsetWidth, th = mapTip.offsetHeight;
+    if(left + tw > cardRect.width - 6) left = e.clientX - cardRect.left - tw - 12;
+    if(top + th > cardRect.height - 6) top = e.clientY - cardRect.top - th - 12;
+    mapTip.style.left = Math.max(4, left) + 'px';
+    mapTip.style.top = Math.max(4, top) + 'px';
+  });
+  canvas.addEventListener('pointerup', e => {
+    if(state.drag){ finishDrag(e, false); return; }
+    if(state.painting) endPaint();
+  });
+  canvas.addEventListener('pointercancel', e => {
+    if(state.drag){ finishDrag(e, true); return; }
+    if(state.painting) endPaint();
+  });
+
+  /* ----------------------------- tooltip del mapa ----------------------------- */
+  function hideMapTip(){ mapTip.style.display = 'none'; }
+  canvas.addEventListener('pointerleave', () => { if(!state.drag) hideMapTip(); });
+
+  document.querySelectorAll('#mapTools button').forEach(b => b.addEventListener('click', () => {
+    state.tool = b.dataset.tool; setSeg($('mapTools'), 'tool', state.tool);
+    updateCursor(null);
+  }));
+
+  /* ----------------------------- historial: botones y atajos ----------------------------- */
+  $('undoBtn').addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); undo(); });
+  $('redoBtn').addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); redo(); });
+  window.addEventListener('keydown', e => {
+    if(!(e.ctrlKey || e.metaKey) || e.altKey) return;
+    const key = (e.key || '').toLowerCase();
+    const isUndo = key === 'z' && !e.shiftKey;
+    const isRedo = key === 'y' || (key === 'z' && e.shiftKey);
+    if(!isUndo && !isRedo) return;
+    const el = e.target;
+    const tag = el && el.tagName ? el.tagName.toLowerCase() : '';
+    if(tag === 'input' || tag === 'textarea' || (el && el.isContentEditable)) return;
+    if(state.painting || state.drag) return;
+    e.preventDefault();
+    if(isUndo) undo(); else redo();
+  });
+
+  /* ----------------------------- eventos: configuración ----------------------------- */
+  ['fAgvs','fCap','fSpeed','fFixed','cMeter','cHour','cBalance','cCell'].forEach(id => {
+    $(id).addEventListener('change', () => {
+      const fl = readFleet(); $('fAgvs').value = fl.vehicles; $('fCap').value = fl.capacity; $('fSpeed').value = fl.speed; $('fFixed').value = fl.fixedCost;
+      const cs = readCosts(); $('cMeter').value = cs.costPerMeter; $('cHour').value = cs.costPerHour; $('cCell').value = cs.cellSize;
+      invalidate('Parámetros cambiados: vuelve a optimizar');
+    });
+  });
+
+  $('applyMap').addEventListener('click', () => {
+    const [cols, rows] = $('gridSize').value.split('x').map(Number);
+    const preset = $('gridPreset').value;
+    pushHistorySnapshot();
+    paintSnap = null; state.painting = false; state.paintCommitted = false; state.drag = null;
+    const g = emptyGrid(cols, rows);
+    if(preset === 'warehouse') fillWarehouse(g);
+    else if(preset === 'random') randomWalls(g, 0.18);
+    g.walls[cellIndex(g, 1, 1)] = 0;
+    state.grid = g; state.depot = {r: 1, c: 1}; state.tasks = []; state.nextTaskId = 1;
+    state.selectedTaskId = null; state.hoverTaskId = null;
+    resetSimulation();
+    state.solution = null; state.geometry = null; state.stale = false; state.solutionKey = null;
+    setStaleUI();
+    setupCanvas(); updateCursor(null); saveState();
+    renderAll(); setStatus('Mapa nuevo creado. Añade o genera pedidos y optimiza', 'warn');
+    toast('Mapa actualizado');
+  });
+
+  $('generateTasks').addEventListener('click', () => {
+    const n = Math.max(1, Math.min(40, Math.round(parseFloat($('genCount').value) || 10)));
+    const cells = freeCells(state.grid, (r, c) => isDepot(r, c));
+    if(!cells.length){
+      setStatus('No hay celdas libres para colocar pedidos', 'err');
+      toast('No hay celdas libres', 'err');
+      return;
+    }
+    pushHistorySnapshot();
+    state.tasks = []; state.nextTaskId = 1;
+    state.selectedTaskId = null; state.hoverTaskId = null;
+    const used = new Set();
+    for(let i = 0; i < n; i++){
+      // elegir celdas libres repartidas por el almacén (evitar repetir si hay suficientes)
+      let pick = null;
+      for(let attempt = 0; attempt < 40; attempt++){
+        const cnd = cells[Math.floor(Math.random() * cells.length)];
+        const key = cnd.r + ',' + cnd.c;
+        if(!used.has(key)){ pick = cnd; used.add(key); break; }
+      }
+      if(!pick) pick = cells[Math.floor(Math.random() * cells.length)];
+      const id = 'P' + state.nextTaskId++;
+      state.tasks.push({id, name: 'Pedido ' + id.slice(1), r: pick.r, c: pick.c,
+                        demand: 5 + Math.round(Math.random() * 20), service: 15 + Math.round(Math.random() * 9) * 5});
+    }
+    invalidate(n + ' pedido(s) generados: pulsa Optimizar rutas');
+    toast(n + ' pedidos generados');
+  });
+  $('clearTasks').addEventListener('click', () => {
+    if(state.tasks.length){
+      pushHistorySnapshot();
+      state.tasks = []; state.nextTaskId = 1;
+      state.selectedTaskId = null; state.hoverTaskId = null;
+      invalidate('Pedidos eliminados');
+      toast('Pedidos eliminados');
+    } else {
+      invalidate('Pedidos eliminados');
+    }
+  });
+  $('optimize').addEventListener('click', () => runOptimize());
+  $('staleOptimize').addEventListener('click', () => runOptimize());
+  $('clearResult').addEventListener('click', () => { clearSolution(); saveState(); setStatus('Listo para optimizar'); });
+
+  /* ----------------------------- controles de simulación ----------------------------- */
+  $('simToggle').addEventListener('click', () => {
+    if(!sim.active) return;
+    if(sim.playing) pauseSim();
+    else { if(sim.time >= sim.duration) sim.time = 0; startSim(); }
+  });
+  $('simReset').addEventListener('click', () => {
+    if(!sim.active) return;
+    sim.playing = false; sim.lastTs = 0;
+    if(sim.raf){ cancelAnimationFrame(sim.raf); sim.raf = null; }
+    sim.time = 0;
+    updateSimUI(); drawMap();
+  });
+  $('simTimeline').addEventListener('input', e => {
+    if(!sim.active) return;
+    sim.time = clamp(parseFloat(e.target.value) || 0, 0, sim.duration);
+    updateSimUI(); drawMap();
+  });
+
+  /* ----------------------------- inicialización ----------------------------- */
+  const restored = loadState();
+  const sc = restored || defaultScenario();
+  state.grid = sc.grid; state.depot = sc.depot; state.tasks = sc.tasks; state.nextTaskId = sc.nextTaskId;
+  if(!restored) saveState();
+  setupCanvas();
+  updateCursor(null);
+  updateHistoryButtons();
+  setStaleUI();
+  renderAll();
+  // calcular automáticamente si hay pedidos
+  if(state.tasks.length) runOptimize(true);
+  else setStatus('Sin pedidos: añade paradas o genera pedidos y pulsa Optimizar rutas');
+
+  try{
+    if('serviceWorker' in navigator && location.protocol.startsWith('http')){
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+    }
+  }catch(_){}
+});
+}
+</script>
+</body>
+</html>

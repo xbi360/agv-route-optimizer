@@ -1,0 +1,3 @@
+# Solo necesario para examples/optimize_warehouse_demo.py (genera la imagen del README).
+# El núcleo (agv_route_optimizer) y los tests usan únicamente la librería estándar.
+matplotlib>=3.7
